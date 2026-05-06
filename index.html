@@ -1,0 +1,1928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Srishti Health Care — Smart OPD Kiosk v5</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap');
+
+:root {
+  --primary:#009E7A; --primary-light:#00C497; --primary-ultra:#E6F7F3;
+  --warn:#E67E22; --warn-light:#FEF5EC;
+  --critical:#C0392B; --critical-light:#FDEDEC;
+  --neutral-50:#F8FAFA; --neutral-100:#F0F4F3; --neutral-200:#DDE5E3;
+  --neutral-400:#8FA8A0; --neutral-600:#4A6860; --neutral-800:#1C2E29; --neutral-900:#0D1B18;
+  --blue:#1A6FA8; --blue-light:#EAF3FB;
+  --surface:#FFFFFF;
+  --font-display:'DM Serif Display',Georgia,serif;
+  --font-body:'DM Sans',system-ui,sans-serif;
+  --radius:16px; --radius-lg:24px;
+  --shadow:0 2px 16px rgba(0,107,75,0.08); --shadow-lg:0 8px 40px rgba(0,107,75,0.14);
+  --transition:all 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;font-family:var(--font-body);background:var(--neutral-100);color:var(--neutral-900);-webkit-font-smoothing:antialiased;overflow:hidden}
+
+/* ── APP ── */
+#app{width:100%;height:100vh;display:flex;flex-direction:column;position:relative;overflow:hidden}
+
+/* ── TOPBAR ── */
+.topbar{background:var(--surface);border-bottom:1px solid var(--neutral-200);padding:0 36px;height:64px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:100;box-shadow:0 1px 8px rgba(0,0,0,.06)}
+.topbar-logo{display:flex;align-items:center;gap:12px}
+.logo-icon{width:40px;height:40px;background:var(--primary);border-radius:10px;display:grid;place-items:center;color:white;font-size:20px;font-weight:700;font-family:var(--font-display)}
+.logo-text h1{font-family:var(--font-display);font-size:18px;color:var(--primary);line-height:1}
+.logo-text p{font-size:11px;color:var(--neutral-400);margin-top:2px;letter-spacing:.5px;font-weight:500}
+.step-pill{display:flex;align-items:center;gap:5px;background:var(--neutral-100);border-radius:99px;padding:8px 16px}
+.step-dot{width:8px;height:8px;border-radius:50%;background:var(--neutral-200);transition:var(--transition)}
+.step-dot.active{background:var(--primary)}
+.step-dot.done{background:var(--primary-light)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.lang-btn{border:1px solid var(--neutral-200);background:none;border-radius:8px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer;transition:var(--transition);font-family:var(--font-body);color:var(--neutral-600)}
+.lang-btn:hover{background:var(--primary-ultra);border-color:var(--primary);color:var(--primary)}
+.time-display{font-size:14px;color:var(--neutral-600);font-weight:500}
+.help-btn{background:var(--neutral-100);color:var(--neutral-800);border:1px solid var(--neutral-200);border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;transition:var(--transition);font-family:var(--font-body)}
+.help-btn:hover{background:var(--neutral-200)}
+
+/* ── SCREEN CONTAINER ── */
+.screen-container{flex:1;overflow-y:auto;position:relative}
+.screen{position:absolute;top:0;left:0;width:100%;min-height:100%;padding:36px;opacity:0;pointer-events:none;transform:translateX(40px);transition:all 0.4s cubic-bezier(0.4,0,0.2,1)}
+.screen.active{opacity:1;pointer-events:all;transform:translateX(0);position:relative}
+.screen.exit{transform:translateX(-40px);opacity:0;pointer-events:none}
+
+/* ── TYPOGRAPHY ── */
+.screen-title{font-family:var(--font-display);font-size:34px;color:var(--neutral-900);line-height:1.15;margin-bottom:6px}
+.screen-subtitle{font-size:15px;color:var(--neutral-400);margin-bottom:32px}
+.section-label{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--neutral-400);margin-bottom:14px}
+
+/* ── BUTTONS ── */
+.btn{height:64px;border-radius:var(--radius);border:none;font-family:var(--font-body);font-size:16px;font-weight:600;cursor:pointer;transition:var(--transition);display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:0 28px;text-decoration:none;user-select:none}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--primary);color:white}
+.btn-primary:hover{background:var(--primary-light);transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,158,122,.3)}
+.btn-primary:disabled{background:var(--neutral-200);color:var(--neutral-400);cursor:not-allowed;transform:none;box-shadow:none}
+.btn-outline{background:white;color:var(--primary);border:2px solid var(--primary)}
+.btn-outline:hover{background:var(--primary-ultra)}
+.btn-ghost{background:var(--neutral-100);color:var(--neutral-800)}
+.btn-ghost:hover{background:var(--neutral-200)}
+.btn-critical{background:var(--critical);color:white}
+.btn-sm{height:50px;font-size:14px}
+.btn-lg{height:80px;font-size:18px;border-radius:20px}
+.btn-full{width:100%}
+
+/* ── CARD ── */
+.card{background:var(--surface);border-radius:var(--radius-lg);border:1px solid var(--neutral-200);padding:26px;box-shadow:var(--shadow)}
+.card:hover{box-shadow:var(--shadow-lg)}
+
+/* ── WELCOME SCREEN ── */
+#screen-welcome{background:linear-gradient(160deg,#F0F7F4 0%,#E8F5F0 40%,#F8FAFA 100%);min-height:100%}
+.welcome-hero{text-align:center;margin-bottom:48px}
+.welcome-hero .screen-title{font-size:44px}
+.hospital-tag{display:inline-flex;align-items:center;gap:8px;background:white;border:1px solid var(--neutral-200);border-radius:99px;padding:8px 20px;font-size:13px;font-weight:600;color:var(--primary);margin-bottom:24px;letter-spacing:.5px}
+.arrival-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:840px;margin:0 auto 32px}
+.arrival-card{background:white;border-radius:24px;padding:36px 26px;border:2px solid transparent;cursor:pointer;transition:var(--transition);text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.06)}
+.arrival-card:hover{transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,0,0,.1)}
+.arrival-card.new-p:hover{border-color:var(--primary)}
+.arrival-card.ret-p:hover{border-color:var(--blue)}
+.arrival-card-icon{width:76px;height:76px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:34px;margin:0 auto 18px}
+.new-p .arrival-card-icon{background:var(--primary-ultra)}
+.ret-p .arrival-card-icon{background:var(--blue-light)}
+.arrival-card h3{font-size:21px;font-weight:700;margin-bottom:7px}
+.arrival-card p{font-size:13px;color:var(--neutral-400);line-height:1.5}
+.new-p h3{color:var(--primary)}
+.ret-p h3{color:var(--blue)}
+.quick-stats{display:flex;gap:14px;max-width:840px;margin:0 auto;justify-content:center;flex-wrap:wrap}
+.stat-chip{background:white;border:1px solid var(--neutral-200);border-radius:99px;padding:10px 18px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--neutral-600)}
+.stat-chip .dot{width:8px;height:8px;border-radius:50%}
+
+/* ── 1B RETURNING ── */
+.id-layout{display:grid;grid-template-columns:1fr 360px;gap:28px;max-width:860px}
+.id-options{display:flex;flex-direction:column;gap:10px;margin-bottom:24px}
+.id-option{border:2px solid var(--neutral-200);border-radius:var(--radius);padding:18px 22px;cursor:pointer;transition:var(--transition);display:flex;align-items:center;gap:14px;background:white}
+.id-option:hover,.id-option.selected{border-color:var(--primary);background:var(--primary-ultra)}
+.id-option-icon{font-size:26px;width:44px;text-align:center}
+.id-option-text h4{font-size:15px;font-weight:600}
+.id-option-text p{font-size:12px;color:var(--neutral-400);margin-top:2px}
+.id-input-wrap{position:relative;margin-bottom:14px}
+.id-input{width:100%;height:66px;border:2px solid var(--neutral-200);border-radius:var(--radius);font-size:20px;font-weight:600;padding:0 56px 0 18px;font-family:var(--font-body);transition:var(--transition);letter-spacing:2px;background:white}
+.id-input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 4px rgba(0,158,122,.1)}
+.id-input.success{border-color:var(--primary);background:var(--primary-ultra)}
+.id-input-icon{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:20px;pointer-events:none}
+.aadhaar-display{width:100%;height:66px;border:2px solid var(--neutral-200);border-radius:var(--radius);font-size:22px;font-weight:600;padding:0 18px;font-family:var(--font-body);letter-spacing:3px;background:white;display:flex;align-items:center;color:var(--neutral-800)}
+.aadhaar-display.has-val{border-color:var(--primary);background:var(--primary-ultra)}
+.phone-wrap{display:flex;border:2px solid var(--neutral-200);border-radius:var(--radius);overflow:hidden;background:white;transition:var(--transition)}
+.phone-wrap:focus-within{border-color:var(--primary);box-shadow:0 0 0 4px rgba(0,158,122,.1)}
+.phone-cc{background:var(--neutral-100);border:none;font-family:var(--font-body);font-size:14px;font-weight:600;padding:0 14px;min-width:110px;cursor:pointer;outline:none;border-right:1px solid var(--neutral-200);color:var(--neutral-800)}
+.phone-cc option{background:white}
+.phone-num{flex:1;background:transparent;border:none;font-family:var(--font-body);font-size:22px;font-weight:600;padding:0 16px;outline:none;letter-spacing:2px;color:var(--neutral-900)}
+.phone-num::placeholder{color:var(--neutral-400);font-size:15px;font-weight:400;letter-spacing:0}
+.numpad{background:var(--neutral-50);border-radius:var(--radius-lg);padding:18px}
+.numpad-title{font-size:12px;font-weight:700;color:var(--neutral-400);text-align:center;margin-bottom:14px;letter-spacing:.5px}
+.numpad-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.num-key{height:62px;border:1px solid var(--neutral-200);background:white;border-radius:12px;font-size:19px;font-weight:600;cursor:pointer;transition:var(--transition);font-family:var(--font-body);color:var(--neutral-900)}
+.num-key:hover{background:var(--primary-ultra);border-color:var(--primary);color:var(--primary);transform:scale(.97)}
+.num-key:active{transform:scale(.93)}
+.num-key.del-key{font-size:17px;color:var(--neutral-600)}
+.num-key.clr-key{font-size:12px;color:var(--warn);font-weight:700}
+
+/* ── SYMPTOM SCREEN ── */
+.sym-search-wrap{position:relative;margin-bottom:20px}
+.sym-search{width:100%;height:56px;border:2px solid var(--neutral-200);border-radius:var(--radius);font-size:15px;padding:0 52px 0 18px;font-family:var(--font-body);transition:var(--transition);background:white}
+.sym-search:focus{outline:none;border-color:var(--primary)}
+.sym-search-ico{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:18px;pointer-events:none}
+.cat-tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.cat-btn{border:1px solid var(--neutral-200);background:white;border-radius:99px;padding:7px 16px;font-size:13px;font-weight:600;cursor:pointer;transition:var(--transition);font-family:var(--font-body);color:var(--neutral-600)}
+.cat-btn.active,.cat-btn:hover{background:var(--primary);color:white;border-color:var(--primary)}
+.selected-strip{background:var(--primary-ultra);border:1px solid var(--primary);border-radius:var(--radius);padding:14px 18px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sel-tag{background:var(--primary);color:white;border-radius:99px;padding:5px 12px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px;cursor:pointer}
+.sel-tag .rm{opacity:.7}.sel-tag .rm:hover{opacity:1}
+
+/* ── SYMPTOM IMAGE GRID ── */
+.sym-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:28px}
+.sym-cat-header{grid-column:1/-1;font-size:13px;font-weight:700;letter-spacing:.5px;color:var(--neutral-600);padding:4px 0 2px;border-bottom:1px solid var(--neutral-200);margin-bottom:4px;text-transform:uppercase}
+.sym-chip{border:2px solid var(--neutral-200);background:white;border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:var(--transition);text-align:center}
+.sym-chip:hover{border-color:var(--primary);transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.sym-chip.selected{border-color:var(--primary);background:var(--primary-ultra)}
+.sym-img{width:100%;height:82px;object-fit:cover;background:var(--neutral-100);display:block;position:relative;overflow:hidden}
+.sym-img-inner{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.sym-label{padding:8px 6px 10px;font-size:12px;font-weight:600;color:var(--neutral-800);line-height:1.3}
+.sym-label-hi{font-size:10px;color:var(--neutral-400);margin-top:1px}
+.sym-chip.selected .sym-label{color:var(--primary)}
+.sev-row{display:flex;gap:10px;align-items:center;margin-bottom:24px}
+.sev-label{font-size:14px;font-weight:600;color:var(--neutral-600);min-width:90px}
+.sev-btn{border-radius:99px;padding:9px 18px;border:2px solid;font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font-body);transition:var(--transition)}
+.sev-btn.mild{border-color:var(--primary);color:var(--primary);background:white}
+.sev-btn.mild.active,.sev-btn.mild:hover{background:var(--primary);color:white}
+.sev-btn.moderate{border-color:var(--warn);color:var(--warn);background:white}
+.sev-btn.moderate.active,.sev-btn.moderate:hover{background:var(--warn);color:white}
+.sev-btn.severe{border-color:var(--critical);color:var(--critical);background:white}
+.sev-btn.severe.active,.sev-btn.severe:hover{background:var(--critical);color:white}
+
+/* ── DOCTOR SCREEN ── */
+.doc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.doc-card{background:white;border:2px solid var(--neutral-200);border-radius:20px;padding:22px;cursor:pointer;transition:var(--transition);position:relative}
+.doc-card:hover{border-color:var(--primary);transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.doc-card.recommended{border-color:var(--primary);background:var(--primary-ultra)}
+.doc-card.selected{border-color:var(--primary);background:var(--primary-ultra);box-shadow:0 0 0 4px rgba(0,158,122,.15)}
+.doc-badge-tag{position:absolute;top:14px;right:14px;background:var(--primary);color:white;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700}
+.doc-badge-tag.fastest{background:var(--blue)}
+.doc-avatar{width:54px;height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:white;margin-bottom:12px}
+.doc-name{font-size:16px;font-weight:700;margin-bottom:3px;color:var(--neutral-900)}
+.doc-dept{font-size:12px;color:var(--neutral-400);margin-bottom:10px}
+.doc-quals{font-size:11px;color:var(--neutral-400);margin-bottom:10px;line-height:1.4}
+.doc-meta{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.doc-meta-item{font-size:12px;color:var(--neutral-600)}
+.doc-wait{margin-top:10px;background:var(--neutral-100);border-radius:9px;padding:9px 12px;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:space-between}
+.doc-wait-time{color:var(--primary)}
+.multi-notice{background:var(--blue-light);border:1px solid var(--blue);border-radius:12px;padding:12px 18px;font-size:13px;color:var(--blue);font-weight:500;margin-bottom:16px;display:none}
+
+/* ── PAYMENT SCREEN ── */
+.pay-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px}
+.pay-card{border:2px solid var(--neutral-200);border-radius:20px;padding:26px 18px;text-align:center;cursor:pointer;transition:var(--transition);background:white}
+.pay-card:hover,.pay-card.selected{border-color:var(--primary);background:var(--primary-ultra);transform:translateY(-2px)}
+.pay-card .pay-icon{font-size:36px;margin-bottom:10px;display:block}
+.pay-card h3{font-size:15px;font-weight:700;margin-bottom:3px}
+.pay-card p{font-size:12px;color:var(--neutral-400)}
+.fee-summary{background:var(--neutral-50);border:1px solid var(--neutral-200);border-radius:var(--radius);padding:18px;margin-bottom:20px}
+.fee-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--neutral-200)}
+.fee-row:last-child{border-bottom:none;font-weight:700;font-size:16px}
+.fee-row:last-child .fee-amt{color:var(--primary)}
+
+/* ── SCHEME SCREEN ── */
+.scheme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}
+.scheme-card{background:white;border:2px solid var(--neutral-200);border-radius:16px;padding:20px 14px;cursor:pointer;transition:var(--transition);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.scheme-card:hover{border-color:var(--primary);transform:translateY(-1px)}
+.scheme-card.selected{border-color:var(--primary);background:var(--primary-ultra)}
+.scheme-logo{padding:4px 10px;border-radius:6px;font-size:12px;font-weight:700;letter-spacing:.5px}
+.scheme-name{font-size:15px;font-weight:700;color:var(--neutral-900)}
+.scheme-desc{font-size:11px;color:var(--neutral-400)}
+
+/* ── INSURANCE ── */
+.ins-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:11px}
+.ins-card{background:white;border:2px solid var(--neutral-200);border-radius:12px;padding:12px 8px;cursor:pointer;transition:var(--transition);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.ins-card:hover{border-color:var(--primary)}
+.ins-card.selected{border-color:var(--primary);background:var(--primary-ultra)}
+.ins-abbr{font-size:11px;font-weight:700;padding:3px 7px;border-radius:4px}
+.ins-name{font-size:11px;font-weight:600;color:var(--neutral-900);line-height:1.3}
+
+/* ── ID VERIFICATION ── */
+.scan-split{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.scan-box{border:2px dashed var(--primary);border-radius:var(--radius-lg);padding:32px;text-align:center;background:var(--primary-ultra);position:relative;overflow:hidden}
+.scan-line{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--primary),transparent);animation:scanLine 2s linear infinite}
+@keyframes scanLine{0%{top:0}100%{top:100%}}
+.scan-icon-wrap{width:70px;height:70px;background:white;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:32px;box-shadow:0 4px 12px rgba(0,158,122,.2)}
+.reg-slip{background:white;border-radius:14px;padding:20px;font-size:12px;line-height:1.7;box-shadow:var(--shadow);border:1px solid var(--neutral-200)}
+.slip-header{text-align:center;border-bottom:2px solid var(--primary);padding-bottom:10px;margin-bottom:12px}
+.slip-h1{font-size:15px;font-weight:700;color:var(--primary);font-family:var(--font-display)}
+.slip-h2{font-size:11px;color:var(--neutral-400);margin-top:2px}
+.slip-row{display:flex;gap:6px;margin-bottom:4px;font-size:11px}
+.slip-k{color:var(--neutral-600);font-weight:600;min-width:100px}
+.slip-v{color:var(--neutral-900);border-bottom:1px solid var(--neutral-200);flex:1}
+.slip-v.empty{color:var(--neutral-400);border-style:dashed;font-style:italic}
+.slip-sec{font-weight:700;font-size:12px;color:var(--primary);margin:10px 0 5px;border-left:3px solid var(--primary);padding-left:7px}
+.slip-tag{background:#e8f5e9;border:1px solid #4caf50;border-radius:4px;padding:2px 7px;font-size:10px;color:#1B5E20;display:inline-block;margin:2px 2px 2px 0}
+.slip-tag.empty{background:var(--neutral-100);border-color:var(--neutral-200);color:var(--neutral-400)}
+.filling{animation:fillFlash .4s ease}
+@keyframes fillFlash{from{background:#fff9c4}to{background:transparent}}
+.verified-badge{display:flex;align-items:center;gap:7px;background:var(--primary-ultra);border:1px solid var(--primary);border-radius:9px;padding:7px 12px;font-size:12px;color:var(--primary);font-weight:600;margin-bottom:10px}
+
+/* ── GEO PHOTO ── */
+.geo-cam{width:100%;height:200px;background:var(--neutral-100);border:2px solid var(--neutral-200);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.geo-captured{background:var(--primary-ultra);border-color:var(--primary)}
+
+/* ── SCHEME 4C ── */
+.scheme-scan-split{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.upload-zone{border:2px dashed var(--neutral-200);border-radius:12px;padding:18px;text-align:center;cursor:pointer;transition:var(--transition);background:var(--neutral-50)}
+.upload-zone:hover{border-color:var(--primary);background:var(--primary-ultra)}
+.upload-zone.done{border-color:var(--primary);background:var(--primary-ultra);border-style:solid}
+
+/* ── CONSENT FORM ── */
+.cf-wrap{background:white;border-radius:14px;padding:22px;font-size:12.5px;line-height:1.9;box-shadow:var(--shadow);border:1px solid var(--neutral-200);font-family:'Times New Roman',serif;color:#111}
+.cf-title{font-size:13px;font-weight:700;text-align:center;text-transform:uppercase;letter-spacing:.03em;color:var(--primary);margin-bottom:3px}
+.cf-sub{font-size:11px;text-align:center;color:#555;margin-bottom:12px}
+.cf-line{border-bottom:1.5px solid var(--primary);display:inline-block;min-width:100px;text-align:center;font-weight:600;color:var(--primary)}
+.sig-area{border:2px dashed var(--primary);border-radius:10px;padding:18px;text-align:center;cursor:pointer;margin-top:14px;background:#f0f7ff;min-height:70px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;transition:var(--transition)}
+.sig-area:hover{background:#ddeeff}
+.sig-area.signed{background:#e8f5e9;border-color:#4CAF50;border-style:solid}
+
+/* ── CASH MACHINE ── */
+.cash-slot{width:100%;height:52px;background:var(--primary-ultra);border:2px dashed var(--primary);border-radius:10px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;transition:var(--transition);margin-bottom:12px}
+.cash-slot:hover{background:#c7efe4}
+.cash-slot.active{border-style:solid;animation:cashPulse 1.2s infinite}
+@keyframes cashPulse{0%,100%{box-shadow:0 0 0 0 rgba(0,158,122,.2)}50%{box-shadow:0 0 0 8px transparent}}
+
+/* ── TOKEN SCREEN ── */
+.token-wrap{text-align:center;max-width:560px;margin:0 auto}
+.token-card{background:var(--primary);border-radius:28px;padding:48px;margin-bottom:20px;position:relative;overflow:hidden}
+.token-card::before{content:'';position:absolute;top:-40px;right:-40px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.06)}
+.token-card::after{content:'';position:absolute;bottom:-50px;left:-30px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.04)}
+.token-lbl{font-size:13px;font-weight:700;letter-spacing:2px;color:rgba(255,255,255,.7);margin-bottom:6px}
+.token-num{font-family:var(--font-display);font-size:110px;color:white;line-height:1}
+.token-room{font-size:18px;color:rgba(255,255,255,.8);margin-top:10px}
+.token-status{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.15);border-radius:99px;padding:9px 22px;color:white;font-size:14px;font-weight:600;margin-top:18px}
+.status-dot{width:9px;height:9px;border-radius:50%;background:#5EFF9A;animation:blink 1.5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.token-info-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:20px}
+.tib{background:white;border-radius:14px;padding:18px;text-align:center;border:1px solid var(--neutral-200)}
+.tib-lbl{font-size:11px;font-weight:700;color:var(--neutral-400);letter-spacing:.5px;text-transform:uppercase;margin-bottom:5px}
+.tib-val{font-size:18px;font-weight:700;color:var(--neutral-900)}
+.tib-val.green{color:var(--primary)}
+
+/* ── UPI PAYMENT ── */
+.qr-box{width:180px;height:180px;background:white;border-radius:14px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;padding:10px;box-shadow:0 4px 20px rgba(0,0,0,.1)}
+.timer-ring{position:relative;width:68px;height:68px;margin:0 auto 10px}
+.timer-ring svg{transform:rotate(-90deg)}
+.tc-bg{fill:none;stroke:var(--neutral-200);stroke-width:5}
+.tc{fill:none;stroke:var(--primary);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.tv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:var(--primary);font-family:var(--font-body)}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:4px 12px;font-size:12px;font-weight:700}
+.badge-green{background:var(--primary-ultra);color:var(--primary)}
+.badge-orange{background:var(--warn-light);color:var(--warn)}
+.badge-red{background:var(--critical-light);color:var(--critical)}
+.badge-blue{background:var(--blue-light);color:var(--blue)}
+
+/* ── ROW UTILS ── */
+.row-between{display:flex;gap:14px;justify-content:space-between;align-items:center;margin-top:20px}
+.row-end{display:flex;gap:14px;justify-content:flex-end;margin-top:20px}
+.divider{height:1px;background:var(--neutral-200);margin:20px 0}
+
+/* ── TOAST ── */
+.toast{position:fixed;top:76px;right:22px;z-index:500;background:var(--neutral-900);color:white;border-radius:12px;padding:12px 18px;font-size:14px;font-weight:500;box-shadow:0 8px 30px rgba(0,0,0,.3);display:none;align-items:center;gap:9px;animation:toastIn .4s ease;max-width:340px}
+@keyframes toastIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.toast-success{background:var(--primary)}
+.toast-warn{background:var(--warn)}
+.toast-critical{background:var(--critical)}
+
+/* ── HELP MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(13,27,24,.6);backdrop-filter:blur(8px);z-index:300;display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:white;border-radius:24px;padding:36px;width:100%;max-width:460px;box-shadow:0 24px 80px rgba(0,0,0,.3);animation:modalIn .3s ease}
+@keyframes modalIn{from{transform:scale(.95) translateY(20px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+.modal h2{font-family:var(--font-display);font-size:26px;margin-bottom:6px}
+.modal .sub{font-size:14px;color:var(--neutral-400);margin-bottom:22px}
+
+/* ── LOADING DOTS ── */
+.ldots{display:inline-flex;gap:5px;align-items:center}
+.ldot{width:7px;height:7px;border-radius:50%;background:var(--primary);animation:ldp 1.2s ease-in-out infinite}
+.ldot:nth-child(2){animation-delay:.2s}.ldot:nth-child(3){animation-delay:.4s}
+@keyframes ldp{0%,80%,100%{transform:scale(.6);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+/* ── STEP SCREENS HEADER ── */
+.staff-mode-pill{background:var(--neutral-900);color:white;border-radius:8px;padding:5px 12px;font-size:11px;font-weight:700;letter-spacing:1px;display:inline-block;margin-bottom:8px}
+
+/* ── HINDI ── */
+.hn{display:none}
+body.hindi .en{display:none}
+body.hindi .hn{display:initial}
+
+@media(max-width:900px){
+  .arrival-grid{grid-template-columns:1fr;max-width:400px}
+  .doc-grid{grid-template-columns:1fr 1fr}
+  .sym-grid{grid-template-columns:repeat(3,1fr)}
+  .id-layout{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ══ TOPBAR ══ -->
+<div class="topbar">
+  <div class="topbar-logo">
+    <div class="logo-icon">✚</div>
+    <div class="logo-text">
+      <h1>Srishti Health Care</h1>
+      <p>PATIENT REGISTRATION KIOSK</p>
+    </div>
+  </div>
+  <div class="step-pill" id="step-pill"></div>
+  <div class="topbar-right">
+    <button class="lang-btn" onclick="toggleLang()">हिंदी / EN</button>
+    <div class="time-display" id="clk">--:--</div>
+    <button class="help-btn" onclick="openHelp()">? Help</button>
+  </div>
+</div>
+
+<div class="screen-container">
+
+<!-- ════════════════════════════════════════ -->
+<!-- SCREEN 1A: WELCOME                      -->
+<!-- ════════════════════════════════════════ -->
+<div class="screen active" id="screen-welcome">
+  <div class="welcome-hero">
+    <div class="hospital-tag">🏥 <span class="en">Smart OPD Kiosk</span><span class="hn">स्मार्ट ओपीडी कियोस्क</span></div>
+    <h1 class="screen-title en">Good <span id="greeting">Morning</span>,<br>How can we help you today?</h1>
+    <h1 class="screen-title hn" style="display:none">नमस्ते,<br>आज हम आपकी कैसे मदद कर सकते हैं?</h1>
+  </div>
+  <div class="arrival-grid">
+    <div class="arrival-card new-p" onclick="go('2')">
+      <div class="arrival-card-icon">👤</div>
+      <h3 class="en">New Patient</h3><h3 class="hn" style="display:none">नया मरीज़</h3>
+      <p class="en">First visit? Register quickly and get started</p>
+      <p class="hn" style="display:none">पहली बार? पंजीकरण करें</p>
+    </div>
+    <div class="arrival-card ret-p" onclick="go('1b')">
+      <div class="arrival-card-icon">🔁</div>
+      <h3 class="en">Returning Patient</h3><h3 class="hn" style="display:none">पुराना मरीज़</h3>
+      <p class="en">Already registered? Use UHID or mobile number</p>
+      <p class="hn" style="display:none">UHID या मोबाइल नंबर से लॉगिन करें</p>
+    </div>
+  </div>
+  <div class="quick-stats">
+    <div class="stat-chip"><span class="dot" style="background:var(--primary)"></span><span id="queue-cnt">12</span> <span class="en">patients in queue</span><span class="hn" style="display:none">मरीज़ प्रतीक्षारत</span></div>
+    <div class="stat-chip"><span class="dot" style="background:var(--warn)"></span><span class="en">Avg wait: 18 min</span><span class="hn" style="display:none">औसत: 18 मिनट</span></div>
+    <div class="stat-chip"><span class="dot" style="background:var(--blue)"></span><span class="en">8 Doctors Available</span><span class="hn" style="display:none">8 डॉक्टर उपलब्ध</span></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- SCREEN 1B: RETURNING PATIENT            -->
+<!-- ════════════════════════════════════════ -->
+<div class="screen" id="screen-1b">
+  <h1 class="screen-title en">Returning Patient</h1>
+  <h1 class="screen-title hn" style="display:none">पुराना मरीज़</h1>
+  <p class="screen-subtitle en">Select your ID type and enter your details</p>
+  <p class="screen-subtitle hn" style="display:none">आईडी प्रकार चुनें</p>
+  <div class="id-layout">
+    <div>
+      <div class="section-label">Select ID Type</div>
+      <div class="id-options">
+        <div class="id-option selected" onclick="setIdTab(this,'uhid')">
+          <div class="id-option-icon">🏥</div>
+          <div class="id-option-text"><h4>UHID Number</h4><p>Hospital unique health ID</p></div>
+        </div>
+        <div class="id-option" onclick="setIdTab(this,'aadhaar')">
+          <div class="id-option-icon">🪪</div>
+          <div class="id-option-text"><h4>Aadhaar Number</h4><p>12-digit Aadhaar ID</p></div>
+        </div>
+        <div class="id-option" onclick="setIdTab(this,'mobile')">
+          <div class="id-option-icon">📱</div>
+          <div class="id-option-text"><h4>Mobile Number</h4><p>Registered phone number</p></div>
+        </div>
+      </div>
+      <!-- UHID -->
+      <div id="pan-uhid">
+        <div class="section-label">Enter UHID</div>
+        <div class="id-input-wrap">
+          <input type="text" class="id-input" id="uhid-inp" placeholder="e.g. SHC-2024-00142" readonly>
+          <span class="id-input-icon" id="uhid-ico">🔢</span>
+        </div>
+      </div>
+      <!-- AADHAAR -->
+      <div id="pan-aadhaar" style="display:none">
+        <div class="section-label">Enter Aadhaar (12 digits)</div>
+        <div class="aadhaar-display" id="aadh-disp">__ __ __ __  __ __ __ __  __ __ __ __</div>
+        <div style="font-size:12px;color:var(--neutral-400);margin-top:5px;text-align:center" id="aadh-cnt">0 / 12 digits</div>
+      </div>
+      <!-- MOBILE -->
+      <div id="pan-mobile" style="display:none">
+        <div class="section-label">Enter Mobile (10 digits)</div>
+        <div class="phone-wrap">
+          <select class="phone-cc" id="phone-cc">
+            <option value="+91">🇮🇳 +91</option>
+            <option value="+1">🇺🇸 +1</option>
+            <option value="+44">🇬🇧 +44</option>
+            <option value="+971">🇦🇪 +971</option>
+            <option value="+60">🇲🇾 +60</option>
+            <option value="+65">🇸🇬 +65</option>
+            <option value="+61">🇦🇺 +61</option>
+          </select>
+          <input type="text" class="phone-num" id="phone-inp" placeholder="10-digit number" readonly>
+        </div>
+        <div style="font-size:12px;color:var(--neutral-400);margin-top:5px" id="mob-cnt">0 / 10 digits</div>
+      </div>
+      <div class="row-between" style="margin-top:16px">
+        <button class="btn btn-ghost btn-sm" onclick="go('welcome')">← Back</button>
+        <button class="btn btn-primary" onclick="submitRet()">
+          <span class="en">Continue</span><span class="hn" style="display:none">आगे बढ़ें</span> →
+        </button>
+      </div>
+    </div>
+    <div>
+      <div class="numpad">
+        <div class="numpad-title">TOUCH KEYPAD</div>
+        <div class="numpad-grid">
+          <button class="num-key" onclick="numk('1')">1</button><button class="num-key" onclick="numk('2')">2</button><button class="num-key" onclick="numk('3')">3</button>
+          <button class="num-key" onclick="numk('4')">4</button><button class="num-key" onclick="numk('5')">5</button><button class="num-key" onclick="numk('6')">6</button>
+          <button class="num-key" onclick="numk('7')">7</button><button class="num-key" onclick="numk('8')">8</button><button class="num-key" onclick="numk('9')">9</button>
+          <button class="num-key clr-key" onclick="numk('clr')">CLR</button><button class="num-key" onclick="numk('0')">0</button><button class="num-key del-key" onclick="numk('del')">⌫</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- SCREEN 2: SYMPTOMS                      -->
+<!-- ════════════════════════════════════════ -->
+<div class="screen" id="screen-2">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px;flex-wrap:wrap;gap:12px">
+    <div>
+      <h1 class="screen-title en" style="margin-bottom:4px">आपको क्या समस्या है?</h1>
+      <p class="screen-subtitle en" style="margin-bottom:0">Select all symptoms that apply · सभी लक्षण चुनें</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span class="badge badge-green" id="sym-cnt">0 Selected</span>
+      <div class="sym-search-wrap" style="margin:0;width:200px">
+        <input type="text" class="sym-search" style="height:42px;font-size:13px" placeholder="Search..." oninput="filterSym(this.value)">
+        <span class="sym-search-ico" style="font-size:16px">🔍</span>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="contSymptoms()" style="height:42px;font-size:13px;padding:0 18px">Continue →</button>
+    </div>
+  </div>
+  <div class="cat-tabs" id="cat-tabs">
+    <button class="cat-btn active" onclick="setCat(this,'all')">All</button>
+    <button class="cat-btn" onclick="setCat(this,'fever')">Fever</button>
+    <button class="cat-btn" onclick="setCat(this,'resp')">Respiratory</button>
+    <button class="cat-btn" onclick="setCat(this,'gastro')">Gastro</button>
+    <button class="cat-btn" onclick="setCat(this,'pain')">Pain</button>
+    <button class="cat-btn" onclick="setCat(this,'skin')">Skin</button>
+    <button class="cat-btn" onclick="setCat(this,'neuro')">Neuro</button>
+    <button class="cat-btn" onclick="setCat(this,'other')">Other</button>
+  </div>
+  <div id="sel-strip" class="selected-strip" style="display:none"></div>
+  <div class="sym-grid" id="sym-grid"></div>
+  <div class="sev-row">
+    <span class="sev-label en">Severity:</span>
+    <button class="sev-btn mild active" id="sev-mild" onclick="setSev('mild')"><span class="en">Mild</span><span class="hn" style="display:none">सामान्य</span></button>
+    <button class="sev-btn moderate" id="sev-moderate" onclick="setSev('moderate')"><span class="en">Moderate</span><span class="hn" style="display:none">मध्यम</span></button>
+    <button class="sev-btn severe" id="sev-severe" onclick="setSev('severe')"><span class="en">Severe</span><span class="hn" style="display:none">गंभीर</span></button>
+  </div>
+  <div class="row-between">
+    <button class="btn btn-ghost btn-sm" onclick="go('welcome')">← Back</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- SCREEN 3: DOCTOR SELECTION              -->
+<!-- ════════════════════════════════════════ -->
+<div class="screen" id="screen-3">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+    <div>
+      <h1 class="screen-title en" style="margin-bottom:4px">Select Doctor · अपना डॉक्टर चुनें</h1>
+      <p class="screen-subtitle en" style="margin-bottom:0" id="doc-subt">Doctors matching your symptoms</p>
+    </div>
+    <span class="badge badge-orange" id="live-badge">● Live Availability</span>
+  </div>
+  <div class="multi-notice" id="multi-notice">
+    <strong>Multiple departments detected</strong> — Please select one doctor per department.
+  </div>
+  <div class="doc-grid" id="doc-grid"></div>
+  <div class="row-between">
+    <button class="btn btn-ghost btn-sm" onclick="go('2')">← Back</button>
+    <button class="btn btn-primary" id="doc-btn" onclick="docProceed()">Confirm Doctor →</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- SCREEN 4A: PAYMENT METHOD               -->
+<!-- ════════════════════════════════════════ -->
+<div class="screen" id="screen-4a">
+  <h1 class="screen-title en">Payment Method</h1>
+  <p class="screen-subtitle en">भुगतान का तरीका चुनें · Select how you'd like to pay</p>
+  <div class="pay-grid" style="grid-template-columns:1fr 1fr 1fr 1fr">
+    <div class="pay-card" onclick="setPay(this,'upi')">
+      <span class="pay-icon">📲</span>
+      <h3>UPI / QR Pay</h3>
+      <p>PhonePe · GPay · Paytm</p>
+    </div>
+    <div class="pay-card" onclick="setPay(this,'cash')">
+      <span class="pay-icon">💵</span>
+      <h3 class="en">Cash</h3>
+      <p class="en">Insert cash into machine</p>
+    </div>
+    <div class="pay-card" onclick="setPay(this,'scheme')">
+      <span class="pay-icon">🏛️</span>
+      <h3>Govt. Scheme</h3>
+      <p>CGHS · ECHS · PMJAY · ESIC</p>
+    </div>
+    <div class="pay-card" onclick="setPay(this,'ins')">
+      <span class="pay-icon">🛡️</span>
+      <h3>Insurance</h3>
+      <p>Star · HDFC · ICICI · Niva</p>
+    </div>
+  </div>
+  <div class="row-between">
+    <button class="btn btn-ghost btn-sm" onclick="go('3')">← Back</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- SCREEN 4C: GOVT SCHEME                  -->
+<!-- ════════════════════════════════════════ -->
+<div class="screen" id="screen-4c">
+  <h1 class="screen-title">Government Scheme</h1>
+  <p class="screen-subtitle en">आपकी सरकारी योजना चुनें · Select scheme & scan documents</p>
+  <div class="scheme-scan-split">
+    <!-- LEFT -->
+    <div>
+      <div class="scheme-grid" id="scheme-grid"></div>
+      <div id="scheme-scan-area" style="margin-top:14px"></div>
+    </div>
+    <!-- RIGHT: Registration Slip -->
+    <div id="scheme-slip-panel">
+      <div style="text-align:center;padding:32px 16px;background:var(--neutral-50);border-radius:14px;color:var(--neutral-400);border:1px solid var(--neutral-200)">
+        <div style="font-size:32px;margin-bottom:10px">📋</div>
+        <div style="font-size:14px;font-weight:500">Select scheme & scan documents<br>to auto-fill registration form</div>
+      </div>
+    </div>
+  </div>
+  <div class="row-between">
+    <button class="btn btn-ghost btn-sm" onclick="go('4a')">← Back</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- SCREEN 70: SENIOR CONSENT FORM          -->
+<!-- ════════════════════════════════════════ -->
+<div class="screen" id="screen-70">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+    <div>
+      <h1 class="screen-title" style="margin-bottom:3px">Senior Citizen Consent Form</h1>
+      <p class="screen-subtitle" style="margin-bottom:0">CGHS/Scheme Direct Consultation — 70+ Form</p>
+    </div>
+    <span class="badge badge-orange">Auto-filled · Sign Required</span>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 340px;gap:22px">
+    <div><div class="cf-wrap" id="cf-body"></div></div>
+    <div class="card">
+      <div class="section-label">Instructions</div>
+      <p style="font-size:13px;color:var(--neutral-600);line-height:1.7;margin-bottom:14px">This form is <strong>auto-filled</strong> from your scanned scheme card. Please review all details and sign to proceed.</p>
+      <p style="font-size:11px;color:var(--neutral-400);margin-bottom:16px">Ref: OM Z 15025/35/2019/DIR/CGHS(P) dated 29-05-2019</p>
+      <div class="divider"></div>
+      <div style="display:flex;flex-direction:column;gap:9px;margin-bottom:18px">
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="width:22px;height:22px;background:var(--primary);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0">1</span>Form submitted to Medical Superintendent</div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="width:22px;height:22px;background:var(--primary);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0">2</span>Referral waived — direct consultation</div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="width:22px;height:22px;background:var(--primary);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0">3</span>Token generated directly</div>
+      </div>
+      <button class="btn btn-primary btn-full" style="height:50px;font-size:14px" onclick="go('6b')">Submit & Get Token →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- SCREEN INS: INSURANCE                   -->
+<!-- ════════════════════════════════════════ -->
+<div class="screen" id="screen-ins">
+  <h1 class="screen-title">Insurance / TPA</h1>
+  <p class="screen-subtitle en">आपकी बीमा योजना चुनें · Select your insurance provider</p>
+  <div class="sym-search-wrap" style="margin-bottom:18px">
+    <input type="text" class="sym-search" placeholder="Search insurance provider..." oninput="filterIns(this.value)">
+    <span class="sym-search-ico">🔍</span>
+  </div>
+  <div class="ins-grid" id="ins-grid"></div>
+  <div class="row-between">
+    <button class="btn btn-ghost btn-sm" onclick="go('4a')">← Back</button>
+    <button class="btn btn-primary btn-sm" onclick="()=>{if(!selIns){showToast('Please select an insurer');return;}go('5b')}">Verify Documents →</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- SCREEN 5A: IDENTITY SCAN                -->
+<!-- ════════════════════════════════════════ -->
+<div class="screen" id="screen-5a">
+  <h1 class="screen-title">Identity Verification</h1>
+  <p class="screen-subtitle en">पहचान सत्यापन · Scan your identity proof</p>
+  <div class="scan-split">
+    <!-- LEFT -->
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="scan-box">
+        <div class="scan-line"></div>
+        <div class="scan-icon-wrap">🪪</div>
+        <div style="font-size:16px;font-weight:700;color:var(--neutral-900);margin-bottom:5px">Scan Your Identity Proof</div>
+        <div style="font-size:13px;color:var(--neutral-600);margin-bottom:14px">अपना पहचान पत्र स्कैन करें</div>
+        <div style="display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-bottom:12px">
+          <span class="badge badge-green">Aadhaar</span>
+          <span class="badge" style="background:var(--neutral-100);color:var(--neutral-600)">PAN</span>
+          <span class="badge" style="background:var(--neutral-100);color:var(--neutral-600)">Driving Licence</span>
+          <span class="badge" style="background:var(--neutral-100);color:var(--neutral-600)">Voter ID</span>
+          <span class="badge" style="background:var(--neutral-100);color:var(--neutral-600)">Passport</span>
+        </div>
+        <div class="ldots"><div class="ldot"></div><div class="ldot"></div><div class="ldot"></div></div>
+        <span style="font-size:12px;color:var(--neutral-400);margin-left:8px">Scanning...</span>
+      </div>
+      <button class="btn btn-outline btn-full btn-sm" onclick="simIdScan()">⚡ Simulate Scan (Demo)</button>
+      <div style="background:var(--primary-ultra);border:1px solid var(--primary);border-radius:10px;padding:12px 16px;font-size:13px;color:var(--primary)">
+        🔒 Identity data is used only for registration and not permanently stored.
+      </div>
+    </div>
+    <!-- RIGHT: Registration Slip -->
+    <div id="id-slip-panel">
+      <div style="text-align:center;padding:32px 16px;background:var(--neutral-50);border-radius:14px;color:var(--neutral-400);border:1px solid var(--neutral-200)">
+        <div style="font-size:32px;margin-bottom:10px">📋</div>
+        <div style="font-size:14px;font-weight:500">Scan identity proof to<br>auto-fill registration slip</div>
+      </div>
+    </div>
+  </div>
+  <div class="row-between">
+    <button class="btn btn-ghost btn-sm" onclick="go('4a')">← Back</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- SCREEN 5B: GEO PHOTO                    -->
+<!-- ════════════════════════════════════════ -->
+<div class="screen" id="screen-5b">
+  <h1 class="screen-title">Geo-tag Photo</h1>
+  <p class="screen-subtitle en">जियो-टैग फोटो · Capture your photo with GPS location</p>
+  <div style="max-width:520px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:18px">
+    <p style="font-size:14px;color:var(--neutral-400);text-align:center">Your photo is captured with GPS location to verify hospital presence.</p>
+    <div class="geo-cam" id="geo-cam" style="width:100%;max-width:480px">
+      <div id="geo-nc" style="display:flex;flex-direction:column;align-items:center;gap:10px">
+        <div style="width:64px;height:64px;background:var(--primary-ultra);border:2px dashed var(--primary);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px">📷</div>
+        <div style="font-size:15px;color:var(--neutral-600);font-weight:500">Camera Ready</div>
+      </div>
+      <div id="geo-cp" style="display:none;flex-direction:column;align-items:center;gap:10px">
+        <div style="width:72px;height:72px;background:var(--primary-ultra);border:3px solid var(--primary);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px">✅</div>
+        <div style="font-size:16px;font-weight:700;color:var(--primary)">Photo Captured</div>
+        <div style="font-size:12px;color:var(--neutral-400)">22.7196°N, 75.8577°E · Indore, MP</div>
+      </div>
+    </div>
+    <div style="background:white;border:1px solid var(--neutral-200);border-radius:10px;padding:11px 16px;display:flex;align-items:center;gap:10px;width:100%;box-shadow:var(--shadow)">
+      <span style="font-size:16px">📍</span>
+      <div style="font-size:12px;color:var(--neutral-600)">Srishti Health Care, Indore, MP · GPS auto-tagged</div>
+    </div>
+    <button class="btn btn-primary btn-lg btn-full" id="geo-btn" onclick="captureGeo()">📷 Capture Photo · फोटो लें</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- SCREEN 6A: UPI PAYMENT                  -->
+<!-- ════════════════════════════════════════ -->
+<div class="screen" id="screen-6a">
+  <h1 class="screen-title">Scan & Pay</h1>
+  <p class="screen-subtitle en">QR कोड स्कैन करें · Use any UPI app to pay</p>
+  <div style="display:grid;grid-template-columns:1fr 280px;gap:28px;align-items:center">
+    <div style="text-align:center">
+      <div style="font-size:12px;font-weight:700;letter-spacing:1px;color:var(--neutral-400);text-transform:uppercase;margin-bottom:10px">Consultation Fee</div>
+      <div style="font-family:var(--font-display);font-size:52px;font-weight:700;color:var(--neutral-900);margin-bottom:4px">₹ 500</div>
+      <div style="font-size:13px;color:var(--neutral-400);margin-bottom:18px" id="upi-doc-lbl">Dr. Sunita Verma · General OPD</div>
+      <div class="qr-box">
+        <svg viewBox="0 0 100 100" width="160" height="160" xmlns="http://www.w3.org/2000/svg">
+          <rect width="100" height="100" fill="white"/>
+          <rect x="5" y="5" width="30" height="30" rx="4" fill="#0D1B18"/><rect x="9" y="9" width="22" height="22" rx="2" fill="white"/><rect x="13" y="13" width="14" height="14" rx="1" fill="#0D1B18"/>
+          <rect x="65" y="5" width="30" height="30" rx="4" fill="#0D1B18"/><rect x="69" y="9" width="22" height="22" rx="2" fill="white"/><rect x="73" y="13" width="14" height="14" rx="1" fill="#0D1B18"/>
+          <rect x="5" y="65" width="30" height="30" rx="4" fill="#0D1B18"/><rect x="9" y="69" width="22" height="22" rx="2" fill="white"/><rect x="13" y="73" width="14" height="14" rx="1" fill="#0D1B18"/>
+          <rect x="40" y="5" width="5" height="5" rx="1" fill="#0D1B18"/><rect x="50" y="5" width="5" height="5" rx="1" fill="#0D1B18"/>
+          <rect x="40" y="12" width="5" height="5" rx="1" fill="#0D1B18"/><rect x="55" y="14" width="5" height="5" rx="1" fill="#0D1B18"/>
+          <rect x="40" y="40" width="5" height="5" rx="1" fill="#009E7A"/><rect x="48" y="40" width="5" height="5" rx="1" fill="#0D1B18"/><rect x="56" y="40" width="5" height="5" rx="1" fill="#0D1B18"/><rect x="64" y="40" width="5" height="5" rx="1" fill="#0D1B18"/>
+          <rect x="5" y="48" width="5" height="5" rx="1" fill="#0D1B18"/><rect x="16" y="48" width="5" height="5" rx="1" fill="#0D1B18"/><rect x="40" y="48" width="5" height="5" rx="1" fill="#0D1B18"/>
+          <rect x="40" y="56" width="5" height="5" rx="1" fill="#0D1B18"/><rect x="56" y="56" width="5" height="5" rx="1" fill="#0D1B18"/>
+          <rect x="40" y="65" width="5" height="5" rx="1" fill="#0D1B18"/><rect x="48" y="65" width="5" height="5" rx="1" fill="#0D1B18"/>
+          <rect x="44" y="44" width="12" height="12" rx="3" fill="#F0F4F3"/><path d="M47 50h6M50 47v6" stroke="#009E7A" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div style="font-size:11px;color:var(--neutral-400)">Srishti Health Care · srishti@hdfcbank</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="section-label">Payment Timer</div>
+        <div class="timer-ring">
+          <svg width="68" height="68" viewBox="0 0 68 68"><circle class="tc-bg" cx="34" cy="34" r="29"/><circle class="tc" cx="34" cy="34" r="29" stroke-dasharray="182.2" stroke-dashoffset="0" id="tc"/></svg>
+          <div class="tv" id="tvl">5:00</div>
+        </div>
+        <div style="font-size:12px;color:var(--neutral-400);text-align:center">QR expires in 5 minutes</div>
+      </div>
+      <div class="card">
+        <div class="section-label">Pay via App</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div style="background:var(--neutral-50);border:1px solid var(--neutral-200);border-radius:8px;padding:10px;text-align:center;cursor:pointer"><div style="font-size:12px;font-weight:700;color:#5F259F">PhonePe</div></div>
+          <div style="background:var(--neutral-50);border:1px solid var(--neutral-200);border-radius:8px;padding:10px;text-align:center;cursor:pointer"><div style="font-size:12px;font-weight:700;color:#1A73E8">GPay</div></div>
+          <div style="background:var(--neutral-50);border:1px solid var(--neutral-200);border-radius:8px;padding:10px;text-align:center;cursor:pointer"><div style="font-size:12px;font-weight:700;color:#0FA3B1">Paytm</div></div>
+          <div style="background:var(--neutral-50);border:1px solid var(--neutral-200);border-radius:8px;padding:10px;text-align:center;cursor:pointer"><div style="font-size:12px;font-weight:600;color:var(--neutral-600)">BHIM</div></div>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-full btn-sm" onclick="go('7')">✓ Simulate Payment Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- SCREEN 6CASH: CASH PAYMENT              -->
+<!-- ════════════════════════════════════════ -->
+<div class="screen" id="screen-6cash">
+  <h1 class="screen-title">Cash Payment</h1>
+  <p class="screen-subtitle en">नकद भुगतान · Insert cash into the machine</p>
+  <div style="display:grid;grid-template-columns:1fr 280px;gap:28px">
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="section-label">Amount Due</div>
+        <div style="font-family:var(--font-display);font-size:48px;color:var(--neutral-900);margin-bottom:4px">₹ 500</div>
+        <div style="font-size:13px;color:var(--neutral-400)" id="cash-doc-lbl">Dr. Sunita Verma · General OPD</div>
+      </div>
+      <div class="card">
+        <div class="section-label">Cash Acceptor</div>
+        <div class="cash-slot" id="cash-slot" onclick="addCash(500)">
+          <span style="font-size:20px">💵</span>
+          <div><div style="font-size:14px;font-weight:700;color:var(--primary)">Insert Cash Here · यहाँ नकद डालें</div><div style="font-size:11px;color:var(--neutral-400);margin-top:2px">Tap to simulate cash insertion</div></div>
+        </div>
+        <div id="cash-status" style="display:none">
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--neutral-200);font-size:13px"><span style="color:var(--neutral-600)">Amount Due</span><span style="font-weight:700">₹500</span></div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--neutral-200);font-size:13px"><span style="color:var(--neutral-600)">Cash Inserted</span><span style="font-weight:700;color:var(--warn)" id="cs-ins">₹0</span></div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0;font-size:13px"><span style="color:var(--neutral-600)">Change</span><span style="font-weight:700;color:var(--primary)" id="cs-chg">₹0</span></div>
+        </div>
+        <div style="margin-top:12px">
+          <div class="section-label">Quick Insert</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-outline btn-sm" style="height:40px;font-size:13px;padding:0 14px" onclick="addCash(100)">₹100</button>
+            <button class="btn btn-outline btn-sm" style="height:40px;font-size:13px;padding:0 14px" onclick="addCash(200)">₹200</button>
+            <button class="btn btn-outline btn-sm" style="height:40px;font-size:13px;padding:0 14px" onclick="addCash(500)">₹500</button>
+            <button class="btn btn-outline btn-sm" style="height:40px;font-size:13px;padding:0 14px" onclick="addCash(2000)">₹2000</button>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full" id="cash-pay-btn" style="margin-top:14px;display:none" onclick="go('7')">✓ Confirm & Collect Token</button>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="section-label">Accepted Notes</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+          <div style="background:var(--neutral-50);border:1px solid var(--neutral-200);border-radius:8px;padding:9px;text-align:center;font-weight:700;font-size:13px">₹10</div>
+          <div style="background:var(--neutral-50);border:1px solid var(--neutral-200);border-radius:8px;padding:9px;text-align:center;font-weight:700;font-size:13px">₹20</div>
+          <div style="background:var(--neutral-50);border:1px solid var(--neutral-200);border-radius:8px;padding:9px;text-align:center;font-weight:700;font-size:13px">₹50</div>
+          <div style="background:var(--neutral-50);border:1px solid var(--neutral-200);border-radius:8px;padding:9px;text-align:center;font-weight:700;font-size:13px">₹100</div>
+          <div style="background:var(--neutral-50);border:1px solid var(--neutral-200);border-radius:8px;padding:9px;text-align:center;font-weight:700;font-size:13px">₹200</div>
+          <div style="background:var(--neutral-50);border:1px solid var(--neutral-200);border-radius:8px;padding:9px;text-align:center;font-weight:700;font-size:13px">₹500</div>
+        </div>
+      </div>
+      <div class="card" style="flex:1">
+        <div class="section-label">Change Dispenser</div>
+        <div style="background:var(--neutral-50);border:1px solid var(--neutral-200);border-radius:10px;padding:16px;text-align:center" id="chg-disp">
+          <div style="font-size:28px;margin-bottom:6px">🔒</div>
+          <div style="font-size:12px;color:var(--neutral-400)">Change dispensed after confirmation</div>
+        </div>
+      </div>
+      <div style="background:var(--warn-light);border:1px solid var(--warn);border-radius:10px;padding:12px 14px;font-size:12px;color:var(--warn)">⚠️ Do not insert torn or damaged notes. Contact front desk for help.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- SCREEN 6B: SCHEME TOKEN                 -->
+<!-- ════════════════════════════════════════ -->
+<div class="screen" id="screen-6b">
+  <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:400px;gap:20px;text-align:center">
+    <div style="width:80px;height:80px;background:var(--primary-ultra);border:2px solid var(--primary);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;animation:ldp 1.5s infinite">✅</div>
+    <div>
+      <h2 style="font-family:var(--font-display);font-size:26px;margin-bottom:5px">Scheme Verified — Cashless Authorised</h2>
+      <p style="font-size:14px;color:var(--neutral-400)">No payment required · प्रत्यक्ष उपचार</p>
+    </div>
+    <div class="card" style="width:100%;max-width:420px">
+      <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--neutral-200);font-size:13px"><span style="color:var(--neutral-600);font-weight:600">Scheme</span><span id="s6b-scheme" style="font-weight:700">CGHS</span></div>
+      <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--neutral-200);font-size:13px"><span style="color:var(--neutral-600);font-weight:600">Patient</span><span id="s6b-patient" style="font-weight:700">Ramesh Kumar</span></div>
+      <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--neutral-200);font-size:13px"><span style="color:var(--neutral-600);font-weight:600">Doctor</span><span id="s6b-doc" style="font-weight:700">---</span></div>
+      <div style="display:flex;justify-content:space-between;padding:9px 0;font-size:13px"><span style="color:var(--neutral-600);font-weight:600">Amount</span><span style="font-weight:700;color:var(--primary)">₹0 (Cashless)</span></div>
+    </div>
+    <button class="btn btn-primary btn-lg" onclick="go('7')" style="min-width:240px">Generate Token →</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- SCREEN 7: FINAL TOKEN                   -->
+<!-- ════════════════════════════════════════ -->
+<div class="screen" id="screen-7">
+  <div style="display:grid;grid-template-columns:1fr 280px;gap:24px">
+    <div class="token-wrap" style="max-width:100%;margin:0">
+      <div class="token-card">
+        <div class="token-lbl">YOUR TOKEN NUMBER</div>
+        <div class="token-num" id="tok-num">T-047</div>
+        <div class="token-room" id="tok-room">OPD-3 · Dr. Sunita Verma</div>
+        <div class="token-status"><span class="status-dot"></span><span class="en">Waiting for Doctor</span></div>
+      </div>
+      <div class="token-info-grid">
+        <div class="tib"><div class="tib-lbl">Currently Serving</div><div class="tib-val green" id="tok-serving">T-039</div></div>
+        <div class="tib"><div class="tib-lbl">Est. Wait</div><div class="tib-val" id="tok-wait">~35 min</div></div>
+        <div class="tib"><div class="tib-lbl">Room</div><div class="tib-val" id="tok-room-lbl">OPD-3</div></div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-ghost btn-sm btn-full" onclick="window.print()">🖨️ Print Token</button>
+        <button class="btn btn-ghost btn-sm btn-full">📱 SMS to Mobile</button>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="section-label">Scan QR to Track</div>
+        <div style="background:white;border:1px solid var(--neutral-200);border-radius:10px;padding:10px;width:120px;margin:0 auto">
+          <svg viewBox="0 0 60 60" width="100" height="100" xmlns="http://www.w3.org/2000/svg"><rect width="60" height="60" fill="white"/><rect x="3" y="3" width="18" height="18" rx="2" fill="#0D1B18"/><rect x="5" y="5" width="14" height="14" rx="1" fill="white"/><rect x="7" y="7" width="10" height="10" rx=".5" fill="#0D1B18"/><rect x="39" y="3" width="18" height="18" rx="2" fill="#0D1B18"/><rect x="41" y="5" width="14" height="14" rx="1" fill="white"/><rect x="43" y="7" width="10" height="10" rx=".5" fill="#0D1B18"/><rect x="3" y="39" width="18" height="18" rx="2" fill="#0D1B18"/><rect x="5" y="41" width="14" height="14" rx="1" fill="white"/><rect x="7" y="43" width="10" height="10" rx=".5" fill="#0D1B18"/><rect x="24" y="3" width="4" height="4" rx=".5" fill="#0D1B18"/><rect x="30" y="24" width="4" height="4" rx=".5" fill="#009E7A"/></svg>
+        </div>
+        <div style="font-size:11px;color:var(--neutral-400);text-align:center;margin-top:7px">Track queue on your phone</div>
+      </div>
+      <div class="card" style="flex:1">
+        <div class="section-label">Directions</div>
+        <div style="display:flex;flex-direction:column;gap:9px">
+          <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="width:22px;height:22px;background:var(--primary);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0">1</span>Take <strong>main corridor</strong> straight ahead</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="width:22px;height:22px;background:var(--primary);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0">2</span>Turn <strong>right</strong> at pharmacy</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="width:22px;height:22px;background:var(--primary);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0">3</span><strong>OPD-3</strong> — Ground Floor, Left</div>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-full btn-sm" onclick="resetKiosk()">🔄 Start New Registration</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- SCREEN VITALS-WAIT: PATIENT WAITING     -->
+<!-- ════════════════════════════════════════ -->
+<div class="screen" id="screen-vitals-wait">
+  <div style="max-width:640px;margin:0 auto">
+    <div class="card" style="text-align:center;padding:40px;margin-bottom:18px">
+      <div style="font-size:13px;font-weight:700;letter-spacing:1px;color:var(--neutral-400);text-transform:uppercase;margin-bottom:8px">Your Token Number</div>
+      <div style="font-family:var(--font-display);font-size:88px;line-height:1;color:var(--primary);margin-bottom:6px" id="vw-token">T-047</div>
+      <div style="font-size:15px;color:var(--neutral-400);margin-bottom:22px" id="vw-doc">OPD-3 · Dr. Sunita Verma</div>
+      <!-- Status track -->
+      <div style="display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:22px">
+        <div style="text-align:center;flex:1">
+          <div style="width:38px;height:38px;border-radius:50%;background:var(--primary);border:2px solid var(--primary);display:flex;align-items:center;justify-content:center;margin:0 auto 6px;color:white;font-size:15px;position:relative;z-index:1">✓</div>
+          <div style="font-size:11px;font-weight:600;color:var(--primary)">Registered</div>
+        </div>
+        <div style="height:2px;flex:1;background:var(--primary);margin-bottom:20px"></div>
+        <div style="text-align:center;flex:1">
+          <div style="width:38px;height:38px;border-radius:50%;background:var(--warn);border:2px solid var(--warn);display:flex;align-items:center;justify-content:center;margin:0 auto 6px;color:white;font-size:15px;position:relative;z-index:1;animation:trackPulse 1.5s infinite">🩺</div>
+          <div style="font-size:11px;font-weight:600;color:var(--warn)">Vitals</div>
+        </div>
+        <div style="height:2px;flex:1;background:var(--neutral-200);margin-bottom:20px"></div>
+        <div style="text-align:center;flex:1">
+          <div style="width:38px;height:38px;border-radius:50%;background:white;border:2px solid var(--neutral-200);display:flex;align-items:center;justify-content:center;margin:0 auto 6px;font-size:15px">👨‍⚕️</div>
+          <div style="font-size:11px;font-weight:600;color:var(--neutral-400)">Doctor</div>
+        </div>
+        <div style="height:2px;flex:1;background:var(--neutral-200);margin-bottom:20px"></div>
+        <div style="text-align:center;flex:1">
+          <div style="width:38px;height:38px;border-radius:50%;background:white;border:2px solid var(--neutral-200);display:flex;align-items:center;justify-content:center;margin:0 auto 6px;font-size:15px">✅</div>
+          <div style="font-size:11px;font-weight:600;color:var(--neutral-400)">Done</div>
+        </div>
+      </div>
+      <div style="background:var(--neutral-100);border-radius:10px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div style="font-size:13px;color:var(--neutral-600)">Estimated wait for vitals</div>
+        <div style="font-size:18px;font-weight:700;color:var(--primary)" id="vw-eta">~5 min</div>
+      </div>
+      <p style="font-size:13px;color:var(--neutral-400);line-height:1.6">Please proceed to the <strong style="color:var(--neutral-800)">Vitals Station</strong> near the nursing desk.<br>Scan your token QR or wait to be called.</p>
+    </div>
+    <!-- Two options -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+      <div class="card" style="text-align:center;cursor:pointer;border:2px solid var(--primary);background:var(--primary-ultra)" onclick="go('vitals-auto')">
+        <div style="font-size:36px;margin-bottom:10px">🏧</div>
+        <div style="font-size:16px;font-weight:700;color:var(--primary);margin-bottom:5px">Health ATM</div>
+        <div style="font-size:13px;color:var(--neutral-600)">Scan token — Vitals captured automatically</div>
+        <div class="badge badge-green" style="margin-top:10px">Recommended</div>
+      </div>
+      <div class="card" style="text-align:center;cursor:pointer;border:2px solid var(--neutral-200)" onclick="go('vitals-manual')">
+        <div style="font-size:36px;margin-bottom:10px">👩‍⚕️</div>
+        <div style="font-size:16px;font-weight:700;color:var(--neutral-800);margin-bottom:5px">Nurse Entry</div>
+        <div style="font-size:13px;color:var(--neutral-600)">Nurse will manually record your vitals</div>
+        <div class="badge" style="margin-top:10px;background:var(--neutral-100);color:var(--neutral-600)">Manual Mode</div>
+      </div>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="go('7')" style="width:100%">← Back to Token</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- SCREEN VITALS-AUTO: HEALTH ATM SCAN     -->
+<!-- ════════════════════════════════════════ -->
+<div class="screen" id="screen-vitals-auto">
+  <div style="max-width:900px;margin:0 auto">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+      <div style="background:var(--primary);color:white;border-radius:8px;padding:4px 12px;font-size:11px;font-weight:700;letter-spacing:1px">HEALTH ATM</div>
+      <h1 class="screen-title" style="margin-bottom:0">Automatic Vitals Capture</h1>
+    </div>
+    <p class="screen-subtitle">Scan your token number at the Health ATM · Machine captures vitals automatically</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+      <!-- LEFT: Scan zone -->
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="scan-box" style="padding:36px;position:relative">
+          <div class="scan-line"></div>
+          <div style="font-size:48px;margin-bottom:14px">🏧</div>
+          <div style="font-size:17px;font-weight:700;color:var(--neutral-900);margin-bottom:6px">Place Token QR at Scanner</div>
+          <div style="font-size:13px;color:var(--neutral-600);margin-bottom:18px">टोकन QR कोड स्कैनर पर रखें</div>
+          <!-- Fake token display -->
+          <div style="background:var(--primary);border-radius:12px;padding:14px 20px;display:inline-flex;align-items:center;gap:12px;margin-bottom:16px">
+            <div style="font-family:var(--font-display);font-size:28px;color:white" id="atm-token-lbl">T-047</div>
+            <div style="width:56px;height:56px;background:white;border-radius:8px;display:flex;align-items:center;justify-content:center">
+              <svg viewBox="0 0 40 40" width="44" height="44"><rect width="40" height="40" fill="white"/><rect x="2" y="2" width="13" height="13" rx="1.5" fill="#0D1B18"/><rect x="3.5" y="3.5" width="10" height="10" rx=".5" fill="white"/><rect x="5" y="5" width="7" height="7" rx=".5" fill="#0D1B18"/><rect x="25" y="2" width="13" height="13" rx="1.5" fill="#0D1B18"/><rect x="26.5" y="3.5" width="10" height="10" rx=".5" fill="white"/><rect x="28" y="5" width="7" height="7" rx=".5" fill="#0D1B18"/><rect x="2" y="25" width="13" height="13" rx="1.5" fill="#0D1B18"/><rect x="3.5" y="26.5" width="10" height="10" rx=".5" fill="white"/><rect x="5" y="28" width="7" height="7" rx=".5" fill="#0D1B18"/><rect x="17" y="2" width="3" height="3" rx=".5" fill="#0D1B18"/><rect x="17" y="17" width="3" height="3" rx=".5" fill="#009E7A"/><rect x="22" y="17" width="3" height="3" rx=".5" fill="#0D1B18"/><rect x="17" y="22" width="3" height="3" rx=".5" fill="#0D1B18"/></svg>
+            </div>
+          </div>
+          <div class="ldots" style="justify-content:center"><div class="ldot"></div><div class="ldot"></div><div class="ldot"></div></div>
+          <div style="font-size:12px;color:var(--neutral-400);margin-top:6px">Waiting for token scan...</div>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="simATMScan()">⚡ Simulate ATM Scan (Demo)</button>
+        <!-- ATM Vitals progress — hidden until scan -->
+        <div id="atm-progress" style="display:none">
+          <div class="card">
+            <div class="section-label">Capturing Vitals</div>
+            <div style="display:flex;flex-direction:column;gap:10px" id="atm-progress-list"></div>
+          </div>
+        </div>
+      </div>
+      <!-- RIGHT: Vitals display (fills as captured) -->
+      <div>
+        <div class="card">
+          <div class="section-label">Vitals Result</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" id="atm-vitals-display">
+            <div style="background:var(--neutral-50);border:1px solid var(--neutral-200);border-radius:10px;padding:14px;text-align:center" id="atm-v-hr"><div style="font-size:11px;font-weight:700;color:var(--neutral-400);letter-spacing:.5px;text-transform:uppercase;margin-bottom:5px">Heart Rate</div><div style="font-size:28px;font-weight:800;color:var(--neutral-300)">—</div><div style="font-size:11px;color:var(--neutral-400)">bpm</div></div>
+            <div style="background:var(--neutral-50);border:1px solid var(--neutral-200);border-radius:10px;padding:14px;text-align:center" id="atm-v-bp"><div style="font-size:11px;font-weight:700;color:var(--neutral-400);letter-spacing:.5px;text-transform:uppercase;margin-bottom:5px">Blood Pressure</div><div style="font-size:24px;font-weight:800;color:var(--neutral-300)">—</div><div style="font-size:11px;color:var(--neutral-400)">mmHg</div></div>
+            <div style="background:var(--neutral-50);border:1px solid var(--neutral-200);border-radius:10px;padding:14px;text-align:center" id="atm-v-temp"><div style="font-size:11px;font-weight:700;color:var(--neutral-400);letter-spacing:.5px;text-transform:uppercase;margin-bottom:5px">Temperature</div><div style="font-size:28px;font-weight:800;color:var(--neutral-300)">—</div><div style="font-size:11px;color:var(--neutral-400)">°F</div></div>
+            <div style="background:var(--neutral-50);border:1px solid var(--neutral-200);border-radius:10px;padding:14px;text-align:center" id="atm-v-spo2"><div style="font-size:11px;font-weight:700;color:var(--neutral-400);letter-spacing:.5px;text-transform:uppercase;margin-bottom:5px">SpO2</div><div style="font-size:28px;font-weight:800;color:var(--neutral-300)">—</div><div style="font-size:11px;color:var(--neutral-400)">%</div></div>
+            <div style="background:var(--neutral-50);border:1px solid var(--neutral-200);border-radius:10px;padding:14px;text-align:center" id="atm-v-weight"><div style="font-size:11px;font-weight:700;color:var(--neutral-400);letter-spacing:.5px;text-transform:uppercase;margin-bottom:5px">Weight</div><div style="font-size:28px;font-weight:800;color:var(--neutral-300)">—</div><div style="font-size:11px;color:var(--neutral-400)">kg</div></div>
+            <div style="background:var(--neutral-50);border:1px solid var(--neutral-200);border-radius:10px;padding:14px;text-align:center" id="atm-v-rr"><div style="font-size:11px;font-weight:700;color:var(--neutral-400);letter-spacing:.5px;text-transform:uppercase;margin-bottom:5px">Resp. Rate</div><div style="font-size:28px;font-weight:800;color:var(--neutral-300)">—</div><div style="font-size:11px;color:var(--neutral-400)">breaths/min</div></div>
+          </div>
+          <div id="atm-result-banner" style="display:none;margin-top:14px"></div>
+          <button class="btn btn-primary btn-full" id="atm-proceed-btn" style="margin-top:14px;display:none" onclick="go('vitals-result')">View Vitals Report →</button>
+        </div>
+        <button class="btn btn-ghost btn-sm" style="margin-top:12px;width:100%" onclick="go('vitals-wait')">← Back</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- SCREEN VITALS-MANUAL: NURSE ENTRY       -->
+<!-- ════════════════════════════════════════ -->
+<div class="screen" id="screen-vitals-manual">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+    <div style="background:var(--neutral-900);color:white;border-radius:8px;padding:4px 12px;font-size:11px;font-weight:700;letter-spacing:1px">STAFF MODE</div>
+    <h1 class="screen-title" style="margin-bottom:0">Manual Vital Signs Entry</h1>
+  </div>
+  <p class="screen-subtitle">Enter patient vitals accurately · Abnormal values highlighted automatically</p>
+
+  <!-- Patient selector -->
+  <div style="background:var(--primary-ultra);border:1px solid var(--primary);border-radius:12px;padding:14px 20px;margin-bottom:20px;display:flex;align-items:center;gap:16px">
+    <div style="width:52px;height:52px;background:var(--primary);border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:22px;color:white;flex-shrink:0" id="mn-token">T-047</div>
+    <div style="flex:1">
+      <div style="font-size:16px;font-weight:700" id="mn-name">Ramesh Kumar</div>
+      <div style="font-size:12px;color:var(--neutral-600);margin-top:2px" id="mn-meta">42 yrs · Male · Symptoms: Fever, Cough</div>
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="openPatientPicker()">Change Patient</button>
+  </div>
+
+  <!-- Vitals grid -->
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:20px">
+    <div>
+      <div style="font-size:12px;font-weight:700;color:var(--neutral-600);letter-spacing:.3px;margin-bottom:7px">Heart Rate <span style="font-weight:400;color:var(--neutral-400)">bpm</span></div>
+      <input type="number" class="vital-inp" id="v-hr" placeholder="72" min="30" max="200" oninput="checkVital(this,'hr')">
+      <div class="vital-status" id="vs-hr">—</div>
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:700;color:var(--neutral-600);letter-spacing:.3px;margin-bottom:7px">Blood Pressure <span style="font-weight:400;color:var(--neutral-400)">mmHg</span></div>
+      <input type="text" class="vital-inp" id="v-bp" placeholder="120/80" oninput="checkVital(this,'bp')" style="font-size:20px">
+      <div class="vital-status" id="vs-bp">—</div>
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:700;color:var(--neutral-600);letter-spacing:.3px;margin-bottom:7px">Temperature <span style="font-weight:400;color:var(--neutral-400)">°F</span></div>
+      <input type="number" class="vital-inp" id="v-temp" placeholder="98.6" step="0.1" oninput="checkVital(this,'temp')">
+      <div class="vital-status" id="vs-temp">—</div>
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:700;color:var(--neutral-600);letter-spacing:.3px;margin-bottom:7px">SpO2 <span style="font-weight:400;color:var(--neutral-400)">%</span></div>
+      <input type="number" class="vital-inp" id="v-spo2" placeholder="98" min="50" max="100" oninput="checkVital(this,'spo2')">
+      <div class="vital-status" id="vs-spo2">—</div>
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:700;color:var(--neutral-600);letter-spacing:.3px;margin-bottom:7px">Weight <span style="font-weight:400;color:var(--neutral-400)">kg</span></div>
+      <input type="number" class="vital-inp" id="v-weight" placeholder="70" oninput="checkVital(this,'weight')">
+      <div class="vital-status" id="vs-weight">—</div>
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:700;color:var(--neutral-600);letter-spacing:.3px;margin-bottom:7px">Resp. Rate <span style="font-weight:400;color:var(--neutral-400)">/min</span></div>
+      <input type="number" class="vital-inp" id="v-rr" placeholder="16" oninput="checkVital(this,'rr')">
+      <div class="vital-status" id="vs-rr">—</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:12px;margin-bottom:20px">
+    <button class="btn btn-outline btn-sm" onclick="demoFillVitals()">⚡ Demo Fill Vitals</button>
+    <button class="btn btn-ghost btn-sm" onclick="clearVitals()">✕ Clear All</button>
+  </div>
+  <div class="row-between">
+    <button class="btn btn-ghost btn-sm" onclick="go('vitals-wait')">← Back</button>
+    <button class="btn btn-primary" onclick="submitManualVitals()">Submit Vitals & Analyse →</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ -->
+<!-- SCREEN VITALS-RESULT: ANALYSIS REPORT   -->
+<!-- ════════════════════════════════════════ -->
+<div class="screen" id="screen-vitals-result">
+  <h1 class="screen-title">Vitals Analysis Report</h1>
+  <p class="screen-subtitle en">Complete vitals assessment · Doctor has been notified</p>
+  <div style="display:grid;grid-template-columns:1fr 340px;gap:22px">
+    <!-- LEFT: Vitals summary -->
+    <div>
+      <div id="vr-priority-banner" style="border-radius:14px;padding:20px 24px;margin-bottom:18px;display:flex;align-items:center;gap:16px"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:18px" id="vr-cards"></div>
+      <div class="card" id="vr-notes" style="margin-bottom:16px"></div>
+    </div>
+    <!-- RIGHT: Patient + next steps -->
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="section-label">Patient Summary</div>
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px">
+          <div style="width:46px;height:46px;background:var(--primary);border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:18px;color:white;flex-shrink:0" id="vr-tok">T-047</div>
+          <div><div style="font-size:15px;font-weight:700" id="vr-name">Ramesh Kumar</div><div style="font-size:12px;color:var(--neutral-400)" id="vr-doc-info">Dr. Sunita Verma</div></div>
+        </div>
+        <div style="font-size:12px;font-weight:700;color:var(--neutral-400);letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px">Symptoms Reported</div>
+        <div id="vr-syms" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+      </div>
+      <div class="card" style="flex:1">
+        <div class="section-label">Next Steps</div>
+        <div style="display:flex;flex-direction:column;gap:10px" id="vr-steps"></div>
+      </div>
+      <button class="btn btn-primary btn-full btn-sm" onclick="go('7')">Proceed to Token →</button>
+      <button class="btn btn-ghost btn-sm btn-full" onclick="go('vitals-wait')">← Back to Waiting</button>
+    </div>
+  </div>
+</div>
+
+<!-- PATIENT PICKER MODAL -->
+<div class="modal-overlay" id="patient-picker" onclick="if(event.target===this)closePatientPicker()">
+  <div class="modal" style="max-width:520px">
+    <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:14px">
+      <div><h2 style="font-size:22px;margin-bottom:3px">Select Patient</h2><p style="font-size:13px;color:var(--neutral-400)">Today's queue — tap to load vitals</p></div>
+      <button onclick="closePatientPicker()" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--neutral-400)">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px" id="patient-list"></div>
+  </div>
+</div>
+
+</div><!-- /screen-container -->
+</div><!-- /app -->
+
+<!-- HELP MODAL -->
+<div class="modal-overlay" id="help-modal" onclick="if(event.target===this)closeHelp()">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:4px">
+      <h2>Need Help?</h2>
+      <button onclick="closeHelp()" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--neutral-400)">✕</button>
+    </div>
+    <p class="sub">For assistance please contact the front desk.</p>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px">
+      <div style="background:var(--primary-ultra);border:1px solid var(--primary);border-radius:10px;padding:14px;font-size:14px;color:var(--primary)">📞 Front Desk: Ext. 100</div>
+      <div style="background:var(--neutral-100);border:1px solid var(--neutral-200);border-radius:10px;padding:14px;font-size:14px;color:var(--neutral-600)">🏥 Srishti Health Care, Indore, MP</div>
+    </div>
+    <button class="btn btn-primary btn-full btn-sm" onclick="closeHelp()">Got it, Thanks</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+let cur = 'welcome';
+let hist = [];
+let selSyms = [];
+let severity = 'mild';
+const selectedDoctors = new Map();
+let selDocs = {};
+let payMeth = '';
+let selScheme = '';
+let selIns = '';
+let adDigits = [];
+let mobDigits = [];
+let actTab = 'uhid';
+let geoDone = false;
+let signDone = false;
+let uploadSt = {};
+let cashInserted = 0;
+let cashDue = 500;
+let scannedAge = null;
+let payTimer = null;
+let toastTimer = null;
+let symFilter = '';
+let symCat = 'all';
+
+const PRGS = {
+  welcome:0,'1b':5,'2':15,'3':38,'4a':52,
+  '4c':58,'ins':58,'5a':68,'5b':74,'70':80,
+  '6a':86,'6cash':86,'6b':86,'7':100
+};
+
+const SCREENS = ['welcome','1b','2','3','4a','5a','6a','7'];
+
+// ══════════════════════════════════════════
+// SYMPTOM DATA (7 categories, human SVG)
+// ══════════════════════════════════════════
+const CATS = [
+  {id:'fever',  label:'Fever & Related',      color:'#C62828', bg:'rgba(198,40,40,.08)'},
+  {id:'resp',   label:'Respiratory',           color:'#1565C0', bg:'rgba(21,101,192,.08)'},
+  {id:'gastro', label:'Gastro / Abdomen',      color:'#2E7D32', bg:'rgba(46,125,50,.08)'},
+  {id:'pain',   label:'Pain',                  color:'#E65100', bg:'rgba(230,81,0,.08)'},
+  {id:'skin',   label:'Skin & External',       color:'#F57F17', bg:'rgba(245,127,23,.08)'},
+  {id:'neuro',  label:'Neuro & Mental',        color:'#6A1B9A', bg:'rgba(106,27,154,.08)'},
+  {id:'other',  label:'Other Common',          color:'#00695C', bg:'rgba(0,105,92,.08)'},
+];
+
+const CAT_SPEC = {fever:'general',resp:'pulmo',gastro:'gastro',pain:'ortho',skin:'derma',neuro:'neuro',other:'ent'};
+
+const SYMS = [
+  // FEVER
+  {id:'body-hot',   cat:'fever', en:'Body Hot / Fever',      hi:'शरीर गर्म / बुखार',    icon:'🤒', dept:'general'},
+  {id:'chills',     cat:'fever', en:'Chills / Shivering',    hi:'ठंड / कंपकंपी',         icon:'🥶', dept:'general'},
+  {id:'sweating',   cat:'fever', en:'Excessive Sweating',    hi:'पसीना आना',             icon:'💧', dept:'general'},
+  {id:'weakness',   cat:'fever', en:'Weakness / Fatigue',    hi:'कमज़ोरी / थकान',        icon:'😔', dept:'general'},
+  {id:'body-ache',  cat:'fever', en:'Body / Joint Pain',     hi:'शरीर दर्द',             icon:'🦴', dept:'general'},
+  {id:'nausea',     cat:'fever', en:'Nausea / Vomiting',     hi:'मतली / उल्टी',          icon:'🤢', dept:'general'},
+  // RESP
+  {id:'cough',      cat:'resp',  en:'Cough',                 hi:'खांसी',                 icon:'😮‍💨', dept:'pulmo'},
+  {id:'breathless', cat:'resp',  en:'Breathlessness',        hi:'सांस में तकलीफ',         icon:'🫁', dept:'pulmo'},
+  {id:'chest-tight',cat:'resp',  en:'Chest Tightness',       hi:'सीने में जकड़न',         icon:'💔', dept:'pulmo'},
+  {id:'nose-block', cat:'resp',  en:'Nose Blocked / Runny',  hi:'नाक बंद / बहना',         icon:'🤧', dept:'ent'},
+  {id:'sore-throat',cat:'resp',  en:'Sore Throat',           hi:'गला खराब',              icon:'🗣️', dept:'ent'},
+  {id:'wheezing',   cat:'resp',  en:'Wheezing',              hi:'घरघराहट',               icon:'😤', dept:'pulmo'},
+  // GASTRO
+  {id:'abdominal',  cat:'gastro',en:'Abdominal Pain',        hi:'पेट दर्द',              icon:'🩺', dept:'gastro'},
+  {id:'bloating',   cat:'gastro',en:'Bloating / Gas',        hi:'पेट फूलना / गैस',       icon:'🎈', dept:'gastro'},
+  {id:'vomiting',   cat:'gastro',en:'Vomiting',              hi:'उल्टी',                 icon:'🤮', dept:'gastro'},
+  {id:'diarrhea',   cat:'gastro',en:'Diarrhea',              hi:'दस्त',                  icon:'🚿', dept:'gastro'},
+  {id:'constipation',cat:'gastro',en:'Constipation',         hi:'कब्ज़',                  icon:'⏸️', dept:'gastro'},
+  {id:'heartburn',  cat:'gastro',en:'Heartburn / Acidity',   hi:'सीने में जलन',           icon:'🔥', dept:'gastro'},
+  // PAIN
+  {id:'headache',   cat:'pain',  en:'Headache',              hi:'सिरदर्द',               icon:'🤕', dept:'neuro'},
+  {id:'neck-pain',  cat:'pain',  en:'Neck Pain',             hi:'गर्दन दर्द',             icon:'🔧', dept:'ortho'},
+  {id:'back-pain',  cat:'pain',  en:'Back Pain',             hi:'कमर दर्द',              icon:'🔩', dept:'ortho'},
+  {id:'knee-pain',  cat:'pain',  en:'Knee Pain',             hi:'घुटने में दर्द',         icon:'🦵', dept:'ortho'},
+  {id:'shoulder',   cat:'pain',  en:'Shoulder Pain',         hi:'कंधे में दर्द',          icon:'💪', dept:'ortho'},
+  {id:'menstrual',  cat:'pain',  en:'Menstrual Cramps',      hi:'माहवारी दर्द',           icon:'🌸', dept:'gynec'},
+  // SKIN
+  {id:'rash',       cat:'skin',  en:'Rash / Spots',          hi:'दाने / चकते',           icon:'🔴', dept:'derma'},
+  {id:'itching',    cat:'skin',  en:'Itching',               hi:'खुजली',                 icon:'🤌', dept:'derma'},
+  {id:'swelling',   cat:'skin',  en:'Swelling',              hi:'सूजन',                  icon:'🫧', dept:'derma'},
+  {id:'hairloss',   cat:'skin',  en:'Hair Loss',             hi:'बाल झड़ना',             icon:'💇', dept:'derma'},
+  {id:'blisters',   cat:'skin',  en:'Blisters / Sores',      hi:'फफोले / छाले',          icon:'🔵', dept:'derma'},
+  // NEURO
+  {id:'dizziness',  cat:'neuro', en:'Dizziness / Vertigo',   hi:'चक्कर आना',            icon:'💫', dept:'neuro'},
+  {id:'memory',     cat:'neuro', en:'Memory Problems',       hi:'भूलने की समस्या',       icon:'🧠', dept:'neuro'},
+  {id:'anxiety',    cat:'neuro', en:'Anxiety / Stress',      hi:'चिंता / घबराहट',        icon:'😰', dept:'neuro'},
+  {id:'insomnia',   cat:'neuro', en:'Cannot Sleep',          hi:'नींद न आना',            icon:'😴', dept:'neuro'},
+  {id:'depression', cat:'neuro', en:'Low Mood / Depression', hi:'उदासी / डिप्रेशन',     icon:'😞', dept:'neuro'},
+  // OTHER
+  {id:'eye-red',    cat:'other', en:'Red / Painful Eye',     hi:'आंख लाल / दर्द',       icon:'👁️', dept:'ent'},
+  {id:'ear-pain',   cat:'other', en:'Ear Pain',              hi:'कान दर्द',             icon:'👂', dept:'ent'},
+  {id:'nose-bleed', cat:'other', en:'Nose Bleed',            hi:'नाक से खून',           icon:'🩸', dept:'ent'},
+  {id:'fatigue',    cat:'other', en:'Extreme Fatigue',       hi:'बहुत थकान',            icon:'😪', dept:'general'},
+  {id:'weight',     cat:'other', en:'Weight Change',         hi:'वज़न बदलना',           icon:'⚖️', dept:'general'},
+  {id:'dont-know',  cat:'other', en:"Don't Know",            hi:'पता नहीं',             icon:'❓', dept:'general'},
+];
+
+const DOCS = [
+  {id:1, name:'Dr. Sunita Verma',   dept:'General Medicine',    quals:'MBBS, MD (Internal Medicine)',   exp:'18 yrs', fee:500, wait:'35 min', status:'available', init:'SV', color:'#009E7A', spec:'general', room:'OPD-3'},
+  {id:2, name:'Dr. Arvind Mishra',  dept:'Pulmonology',         quals:'MBBS, MD, DM (Pulmonology)',     exp:'12 yrs', fee:700, wait:'55 min', status:'available', init:'AM', color:'#1565C0', spec:'pulmo',   room:'OPD-5'},
+  {id:3, name:'Dr. Priya Sharma',   dept:'Cardiology',          quals:'MBBS, MD, DM (Cardiology), FACC',exp:'22 yrs', fee:1000,wait:'70 min', status:'busy',      init:'PS', color:'#C62828', spec:'pulmo',   room:'OPD-8'},
+  {id:4, name:'Dr. Rakesh Gupta',   dept:'Orthopaedics',        quals:'MBBS, MS (Ortho), FRCS',         exp:'15 yrs', fee:800, wait:'20 min', status:'available', init:'RG', color:'#2E7D32', spec:'ortho',   room:'OPD-2'},
+  {id:5, name:'Dr. Meena Joshi',    dept:'Gynaecology',         quals:'MBBS, MS (OBG), DNB',            exp:'14 yrs', fee:700, wait:'45 min', status:'available', init:'MJ', color:'#AD1457', spec:'gynec',   room:'OPD-6'},
+  {id:6, name:'Dr. Vikram Singh',   dept:'Neurology',           quals:'MBBS, MD, DM (Neurology)',       exp:'20 yrs', fee:1200,wait:'90 min', status:'available', init:'VS', color:'#6A1B9A', spec:'neuro',   room:'OPD-9'},
+  {id:7, name:'Dr. Ananya Roy',     dept:'Gastroenterology',    quals:'MBBS, MD, DM (Gastro), MRCP',   exp:'16 yrs', fee:900, wait:'40 min', status:'available', init:'AR', color:'#E65100', spec:'gastro',  room:'OPD-4'},
+  {id:8, name:'Dr. Suresh Patel',   dept:'ENT',                 quals:'MBBS, MS (ENT), DOHNS',          exp:'11 yrs', fee:600, wait:'30 min', status:'available', init:'SP', color:'#00695C', spec:'ent',     room:'OPD-1'},
+  {id:9, name:'Dr. Kavita Nair',    dept:'Dermatology',         quals:'MBBS, MD (Dermatology)',         exp:'9 yrs',  fee:600, wait:'25 min', status:'available', init:'KN', color:'#F57F17', spec:'derma',   room:'OPD-7'},
+  {id:10,name:'Dr. Pooja Agarwal',  dept:'Endocrinology',       quals:'MBBS, MD, DM (Endocrinology)',   exp:'10 yrs', fee:850, wait:'50 min', status:'available', init:'PA', color:'#00838F', spec:'general', room:'OPD-10'},
+];
+
+const SCHEMES = [
+  {id:'cghs',  name:'CGHS',      desc:'Central Govt. Health',  color:'#1565C0', docs:[{id:'cghs-card',t:'CGHS Card',d:'Front & back of CGHS card'},{id:'referral',t:'Referral Slip',d:'CGHS doctor referral',opt70:true}]},
+  {id:'echs',  name:'ECHS',      desc:'Ex-Servicemen Scheme',  color:'#B71C1C', docs:[{id:'svc-card', t:'Service Card',d:'Military/Ex-serviceman ID'},{id:'referral',t:'Referral Slip',d:'ECHS polyclinic referral',opt70:true}]},
+  {id:'esic',  name:'ESIC',      desc:'Employees State Ins.',   color:'#1B5E20', docs:[{id:'esic-card',t:'ESIC Card',d:'ESIC insurance card'},{id:'referral',t:'Referral Letter',d:'Doctor referral',opt70:true}]},
+  {id:'pmjay', name:'PM-JAY',    desc:'Ayushman Bharat',        color:'#E65100', docs:[{id:'pmjay-card',t:'PM-JAY Golden Card',d:'Ayushman beneficiary card'},{id:'referral',t:'Referral Letter',d:'District hospital referral',opt70:true}]},
+  {id:'capf',  name:'CAPF',      desc:'Central Armed Police',   color:'#4A148C', docs:[{id:'capf-id', t:'CAPF Identity Card',d:'Official CAPF ID'},{id:'referral',t:'Referral Letter',d:'Unit medical officer referral',opt70:true}]},
+  {id:'state', name:'State',     desc:'State Rajya Yojana',     color:'#004D40', docs:[{id:'state-card',t:'State Scheme Card',d:'State beneficiary card'},{id:'referral',t:'Referral Slip',d:'Govt hospital referral',opt70:true}]},
+];
+
+const INSURERS = [
+  {id:'aditya',   name:'Aditya Birla',    abbr:'ABH', color:'#E53935', bg:'rgba(229,57,53,.1)'},
+  {id:'mdindia',  name:'MD India',         abbr:'MDI', color:'#1565C0', bg:'rgba(21,101,192,.1)'},
+  {id:'mediassist',name:'Medi Assist',     abbr:'MAS', color:'#2E7D32', bg:'rgba(46,125,50,.1)'},
+  {id:'paramount',name:'Paramount',        abbr:'PRM', color:'#6A1B9A', bg:'rgba(106,27,154,.1)'},
+  {id:'vidal',    name:'Vidal Health',     abbr:'VID', color:'#00838F', bg:'rgba(0,131,143,.1)'},
+  {id:'fhpl',     name:'FHPL',             abbr:'FHP', color:'#558B2F', bg:'rgba(85,139,47,.1)'},
+  {id:'star',     name:'Star Health',      abbr:'STR', color:'#F57F17', bg:'rgba(245,127,23,.1)'},
+  {id:'hdfc',     name:'HDFC Ergo',        abbr:'HDF', color:'#004D40', bg:'rgba(0,77,64,.1)'},
+  {id:'icici',    name:'ICICI Lombard',    abbr:'ICL', color:'#B71C1C', bg:'rgba(183,28,28,.1)'},
+  {id:'bajaj',    name:'Bajaj Allianz',    abbr:'BAJ', color:'#E65100', bg:'rgba(230,81,0,.1)'},
+  {id:'reliance', name:'Reliance Health',  abbr:'REL', color:'#1A237E', bg:'rgba(26,35,126,.1)'},
+  {id:'care',     name:'Care Health',      abbr:'CAR', color:'#880E4F', bg:'rgba(136,14,79,.1)'},
+  {id:'niva',     name:'Niva Bupa',        abbr:'NVB', color:'#01579B', bg:'rgba(1,87,155,.1)'},
+  {id:'tata',     name:'Tata AIG',         abbr:'TAG', color:'#BF360C', bg:'rgba(191,54,12,.1)'},
+  {id:'digit',    name:'Go Digit',         abbr:'DGT', color:'#37474F', bg:'rgba(55,71,79,.1)'},
+];
+
+// ══════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════
+function go(id) {
+  const prev = document.getElementById('screen-' + cur);
+  const next = document.getElementById('screen-' + id);
+  if (!next) { console.warn('Screen not found: screen-' + id); return; }
+  if (prev) { prev.classList.remove('active'); prev.classList.add('exit'); setTimeout(() => prev.classList.remove('exit'), 400); }
+  next.classList.add('active');
+  cur = id;
+  updateSteps();
+  document.querySelector('.screen-container').scrollTop = 0;
+  onEnter(id);
+}
+
+function goBack() {
+  if (!hist.length) return;
+  go(hist.pop());
+}
+
+function onEnter(id) {
+  if (id === '2') renderSymGrid();
+  if (id === '3') { selectedDoctors.clear(); selDocs = {}; renderDocs(); }
+  if (id === '4c') { renderSchemes(); uploadSt = {}; initSchemeSlip(); }
+  if (id === 'ins') renderIns('');
+  if (id === '5a') initIdSlip();
+  if (id === '6a') startTimer();
+  if (id === '6cash') { cashInserted = 0; updateCash(); }
+  if (id === '7') renderToken();
+}
+
+function updateSteps() {
+  const idx = SCREENS.indexOf(cur);
+  document.getElementById('step-pill').innerHTML = SCREENS.map((_, i) => {
+    let c = 'step-dot';
+    if (i < idx) c += ' done';
+    else if (i === idx) c += ' active';
+    return `<div class="${c}"></div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════
+// 1B: RETURNING PATIENT
+// ══════════════════════════════════════════
+function setIdTab(el, type) {
+  document.querySelectorAll('.id-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  actTab = type;
+  document.getElementById('pan-uhid').style.display = type === 'uhid' ? 'block' : 'none';
+  document.getElementById('pan-aadhaar').style.display = type === 'aadhaar' ? 'block' : 'none';
+  document.getElementById('pan-mobile').style.display = type === 'mobile' ? 'block' : 'none';
+  adDigits = []; mobDigits = [];
+  updateAdh(); updateMob();
+}
+
+function numk(v) {
+  if (actTab === 'uhid') {
+    const e = document.getElementById('uhid-inp');
+    if (v === 'del') e.value = e.value.slice(0,-1);
+    else if (v === 'clr') e.value = '';
+    else if (e.value.length < 20) e.value += v;
+  } else if (actTab === 'aadhaar') {
+    if (v === 'del') { if (adDigits.length) adDigits.pop(); }
+    else if (v === 'clr') adDigits = [];
+    else if (adDigits.length < 12) adDigits.push(v);
+    updateAdh();
+  } else if (actTab === 'mobile') {
+    if (v === 'del') { if (mobDigits.length) mobDigits.pop(); }
+    else if (v === 'clr') mobDigits = [];
+    else if (mobDigits.length < 10) mobDigits.push(v);
+    updateMob();
+  }
+}
+
+function updateAdh() {
+  const d = adDigits; let s = '';
+  for (let i = 0; i < 12; i++) { if (i > 0 && i % 4 === 0) s += '  '; s += d[i] || '_'; }
+  const e = document.getElementById('aadh-disp');
+  if (e) { e.textContent = s; e.classList.toggle('has-val', d.length > 0); }
+  const c = document.getElementById('aadh-cnt'); if (c) c.textContent = d.length + ' / 12 digits';
+}
+
+function updateMob() {
+  const e = document.getElementById('phone-inp'); if (e) e.value = mobDigits.join('');
+  const c = document.getElementById('mob-cnt'); if (c) c.textContent = mobDigits.length + ' / 10 digits';
+}
+
+function submitRet() {
+  if (actTab === 'aadhaar' && adDigits.length !== 12) { showToast('Please enter all 12 Aadhaar digits'); return; }
+  if (actTab === 'mobile' && mobDigits.length !== 10) { showToast('Please enter all 10 mobile digits'); return; }
+  const e = document.getElementById('uhid-inp');
+  if (actTab === 'uhid' && (!e || !e.value)) { showToast('Please enter your UHID number'); return; }
+  go('2');
+}
+
+// ══════════════════════════════════════════
+// SYMPTOMS
+// ══════════════════════════════════════════
+function renderSymGrid() {
+  const wrap = document.getElementById('sym-grid');
+  const list = SYMS.filter(s => {
+    const catOk = symCat === 'all' || s.cat === symCat;
+    const qOk = s.en.toLowerCase().includes(symFilter.toLowerCase()) || s.hi.includes(symFilter);
+    return catOk && qOk;
+  });
+
+  if (symCat === 'all' && !symFilter) {
+    // Group by category
+    let html = '';
+    CATS.forEach(cat => {
+      const catSyms = list.filter(s => s.cat === cat.id);
+      if (!catSyms.length) return;
+      html += `<div class="sym-cat-header" style="color:${cat.color}">${cat.label}</div>`;
+      catSyms.forEach(s => { html += symCard(s); });
+    });
+    wrap.innerHTML = html;
+  } else {
+    wrap.innerHTML = list.map(s => symCard(s)).join('');
+  }
+  updateSelStrip();
+  document.getElementById('sym-cnt').textContent = selSyms.length + ' Selected';
+}
+
+function symCard(s) {
+  const sel = selSyms.includes(s.id);
+  const cat = CATS.find(c => c.id === s.cat);
+  return `<div class="sym-chip ${sel ? 'selected' : ''}" onclick="togSym('${s.id}')">
+    <div class="sym-img" style="background:${cat ? cat.bg : 'var(--neutral-100)'}">
+      <div class="sym-img-inner" style="font-size:38px">${s.icon}</div>
+    </div>
+    <div class="sym-label">${s.en}<div class="sym-label-hi">${s.hi}</div></div>
+  </div>`;
+}
+
+function togSym(id) {
+  if (id === 'dont-know') { selSyms = ['dont-know']; renderSymGrid(); return; }
+  selSyms = selSyms.filter(s => s !== 'dont-know');
+  selSyms.includes(id) ? selSyms = selSyms.filter(s => s !== id) : selSyms.push(id);
+  renderSymGrid();
+}
+
+function updateSelStrip() {
+  const strip = document.getElementById('sel-strip');
+  if (!selSyms.length) { strip.style.display = 'none'; return; }
+  strip.style.display = 'flex';
+  const tags = selSyms.map(id => {
+    const s = SYMS.find(x => x.id === id);
+    return `<span class="sel-tag">${s ? s.icon + ' ' + s.en : id} <span class="rm" onclick="togSym('${id}')">✕</span></span>`;
+  }).join('');
+  strip.innerHTML = `<span style="font-size:12px;font-weight:700;color:var(--primary);margin-right:4px">Selected:</span>${tags}`;
+}
+
+function filterSym(v) { symFilter = v; renderSymGrid(); }
+function setCat(el, cat) {
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  symCat = cat; renderSymGrid();
+}
+function setSev(l) {
+  severity = l;
+  document.querySelectorAll('.sev-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('sev-' + l).classList.add('active');
+}
+function contSymptoms() {
+  if (!selSyms.length) { showToast('Please select at least one symptom'); return; }
+  go('3');
+}
+
+// ══════════════════════════════════════════
+// SCREEN 3: DOCTORS
+// ══════════════════════════════════════════
+function getSpecs() {
+  const cats = new Set();
+  selSyms.forEach(id => {
+    const s = SYMS.find(x => x.id === id);
+    if (s) cats.add(s.cat);
+  });
+  if (!cats.size) cats.add('fever');
+  return [...new Set([...cats].map(c => CAT_SPEC[c] || 'general'))];
+}
+
+// Global click handler for doc cards
+document.addEventListener('click', function(e) {
+  if (cur !== '3') return;
+  const card = e.target.closest('.doc-card');
+  if (!card) return;
+  const docId = parseInt(card.getAttribute('data-id'));
+  const spec = card.getAttribute('data-spec');
+  if (!docId || !spec) return;
+  selectedDoctors.set(spec, docId);
+  selDocs[spec] = docId;
+  const d = DOCS.find(x => x.id === docId);
+  if (d) {
+    const lbl = d.name + ' · ' + d.dept;
+    ['upi-doc-lbl','cash-doc-lbl','s6b-doc'].forEach(eid => {
+      const el = document.getElementById(eid);
+      if (el) el.textContent = eid === 's6b-doc' ? d.name : lbl;
+    });
+    const tnum = document.getElementById('tok-num'); if (tnum) tnum.textContent = 'T-0' + (40 + Math.floor(Math.random()*10));
+    const troom = document.getElementById('tok-room'); if (troom) troom.textContent = d.room + ' · ' + d.name;
+    const troomlbl = document.getElementById('tok-room-lbl'); if (troomlbl) troomlbl.textContent = d.room;
+    const tdoc = document.getElementById('tok-doc'); if (tdoc) tdoc.textContent = d.name;
+  }
+  // Update visuals without re-render
+  const grid = document.getElementById('doc-grid');
+  if (!grid) return;
+  grid.querySelectorAll('.doc-card[data-spec="'+spec+'"]').forEach(c => {
+    const cid = parseInt(c.getAttribute('data-id'));
+    const isSel = cid === docId;
+    c.classList.toggle('selected', isSel);
+    const badge = c.querySelector('.doc-sel-badge');
+    if (badge) {
+      badge.textContent = isSel ? '✓ Selected' : 'Tap to select';
+      badge.style.color = isSel ? 'white' : 'var(--primary)';
+      badge.style.background = isSel ? 'var(--primary)' : 'transparent';
+      badge.style.padding = isSel ? '3px 10px' : '0';
+      badge.style.borderRadius = isSel ? '20px' : '0';
+    }
+  });
+});
+
+function renderDocs() {
+  const specs = getSpecs();
+  const isMulti = specs.length > 1;
+  const notice = document.getElementById('multi-notice');
+  const grid = document.getElementById('doc-grid');
+  const subt = document.getElementById('doc-subt');
+  notice.style.display = isMulti ? 'block' : 'none';
+  if (subt) subt.textContent = isMulti ? `${specs.length} departments — select one doctor each` : 'Doctors matching your symptoms';
+  grid.style.gridTemplateColumns = 'repeat(3,1fr)';
+  let html = '';
+  specs.forEach(spec => {
+    const docs = DOCS.filter(d => d.spec === spec);
+    if (!docs.length) return;
+    if (isMulti) {
+      const catId = Object.keys(CAT_SPEC).find(k => CAT_SPEC[k] === spec) || '';
+      const cat = CATS.find(c => c.id === catId);
+      html += `<div style="grid-column:1/-1;background:${cat?cat.bg:'rgba(0,158,122,.08)'};color:${cat?cat.color:'var(--primary)'};font-size:12px;font-weight:700;padding:7px 14px;border-radius:9px;letter-spacing:.5px;text-transform:uppercase">${docs[0].dept}</div>`;
+    }
+    docs.forEach(d => {
+      const sel = selectedDoctors.get(spec) === d.id;
+      html += `<div class="doc-card ${sel?'selected':''}" data-id="${d.id}" data-spec="${spec}">
+        <div class="doc-avatar" style="background:${d.color}">${d.init}</div>
+        <div class="doc-name">${d.name}</div>
+        <div class="doc-dept">${d.dept}</div>
+        <div class="doc-quals">${d.quals}</div>
+        <div class="doc-meta">
+          <span class="doc-meta-item">🏥 ${d.room}</span>
+          <span class="doc-meta-item">📅 ${d.exp}</span>
+          <span class="doc-meta-item ${d.status==='available'?'':''}">⏱ ${d.wait}</span>
+        </div>
+        <div class="doc-wait">
+          <span style="font-size:12px;color:var(--neutral-600)">Wait · ${d.status==='available'?'<span style=color:var(--primary)>Available</span>':'<span style=color:var(--warn)>Busy</span>'}</span>
+          <span class="doc-wait-time">₹${d.fee}</span>
+        </div>
+        <div style="margin-top:8px;text-align:right">
+          <span class="doc-sel-badge" style="font-size:12px;font-weight:700;${sel?'color:white;background:var(--primary);padding:3px 10px;border-radius:20px':'color:var(--primary)'}">${sel?'✓ Selected':'Tap to select'}</span>
+        </div>
+      </div>`;
+    });
+  });
+  grid.innerHTML = html;
+}
+
+function docProceed() {
+  const specs = getSpecs();
+  const missing = specs.filter(s => !selectedDoctors.has(s));
+  if (missing.length) {
+    showToast(specs.length > 1 ? 'Please select one doctor per department (' + missing.length + ' remaining)' : 'Please select a doctor to continue');
+    return;
+  }
+  go('4a');
+}
+
+// ══════════════════════════════════════════
+// 4A: PAYMENT
+// ══════════════════════════════════════════
+function setPay(el, method) {
+  document.querySelectorAll('.pay-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  payMeth = method;
+  setTimeout(() => {
+    if (method === 'upi') go('5a');
+    else if (method === 'cash') go('6cash');
+    else if (method === 'scheme') go('4c');
+    else if (method === 'ins') go('ins');
+  }, 300);
+}
+
+// ══════════════════════════════════════════
+// 4C: SCHEMES
+// ══════════════════════════════════════════
+function renderSchemes() {
+  document.getElementById('scheme-grid').innerHTML = SCHEMES.map(s =>
+    `<div class="scheme-card ${selScheme===s.id?'selected':''}" onclick="pickScheme('${s.id}')">
+      <div class="scheme-logo" style="background:${s.color};color:#fff">${s.name}</div>
+      <div class="scheme-name">${s.name}</div>
+      <div class="scheme-desc">${s.desc}</div>
+    </div>`
+  ).join('');
+}
+
+function initSchemeSlip() {
+  document.getElementById('scheme-slip-panel').innerHTML = `
+    <div style="text-align:center;padding:32px 16px;background:var(--neutral-50);border-radius:14px;color:var(--neutral-400);border:1px solid var(--neutral-200)">
+      <div style="font-size:32px;margin-bottom:10px">📋</div>
+      <div style="font-size:14px;font-weight:500">Select scheme & scan documents<br>to auto-fill registration form</div>
+    </div>`;
+  document.getElementById('scheme-scan-area').innerHTML = '';
+}
+
+function pickScheme(id) {
+  selScheme = id; uploadSt = {};
+  renderSchemes();
+  document.querySelector(`[onclick="pickScheme('${id}')"]`)?.classList.add('selected');
+  const scheme = SCHEMES.find(s => s.id === id);
+  if (!scheme) return;
+  // Scan area
+  document.getElementById('scheme-scan-area').innerHTML = `
+    <div style="background:var(--warn-light);border:1px solid var(--warn);border-radius:10px;padding:12px 16px;font-size:13px;color:var(--warn);margin-bottom:12px">
+      ⚠️ <strong>${scheme.name}</strong> — Card & Referral required. Referral optional if patient age ≥ 70.
+    </div>
+    <div style="display:grid;grid-template-columns:${scheme.docs.length>1?'1fr 1fr':'1fr'};gap:10px">
+      ${scheme.docs.map(doc => `
+        <div class="upload-zone ${uploadSt[doc.id]?'done':''}" id="uz-${doc.id}" onclick="scanDoc('${doc.id}','${doc.t}','${id}')">
+          <div style="font-size:24px;margin-bottom:7px">${doc.id.includes('card')||doc.id.includes('id')?'🪪':'📄'}</div>
+          <div style="font-size:13px;font-weight:700;color:var(--neutral-900);margin-bottom:3px">${doc.t}${doc.opt70?'<span style="font-size:10px;color:var(--primary);margin-left:5px">(Optional 70+)</span>':''}</div>
+          <div style="font-size:11px;color:var(--neutral-400)">${doc.d}</div>
+          <div style="font-size:11px;color:var(--primary);margin-top:6px;font-weight:600">Tap to scan / upload</div>
+        </div>`
+      ).join('')}
+    </div>
+    <button class="btn btn-primary btn-full" style="margin-top:14px;height:52px;font-size:15px" onclick="proceedScheme()">Verify & Proceed →</button>
+  `;
+  // Empty slip
+  buildSchemeSlip(scheme, false);
+}
+
+function buildSchemeSlip(scheme, filled) {
+  const docId = Object.values(selDocs)[0];
+  const docObj = DOCS.find(d => d.id === docId);
+  const symList = selSyms.map(id => { const s = SYMS.find(x => x.id === id); return s ? s.en : ''; }).filter(Boolean);
+  document.getElementById('scheme-slip-panel').innerHTML = `
+    <div class="reg-slip">
+      <div class="slip-header">
+        <div class="slip-h1">SRISHTI HEALTH CARE</div>
+        <div class="slip-h2">Multi-Speciality Hospital · OPD Registration</div>
+        <div class="slip-h2">123, Medical Road, Indore, MP 452001</div>
+      </div>
+      ${filled ? `<div class="verified-badge"><span>✅</span> Scheme Card Scanned — Auto-filled</div>` : ''}
+      <div class="slip-sec">Patient Details</div>
+      <div class="slip-row"><span class="slip-k">Patient Name</span><span class="slip-v ${!filled?'empty':''}" id="sf-name">${filled?'Ramesh Kumar':'Scan to fill...'}</span></div>
+      <div class="slip-row"><span class="slip-k">Scheme ID</span><span class="slip-v ${!filled?'empty':''}" id="sf-sid">${filled?scheme.name+'/2024/'+Math.floor(Math.random()*9000+1000):'---'}</span></div>
+      <div class="slip-row"><span class="slip-k">Date of Birth</span><span class="slip-v ${!filled?'empty':''}" id="sf-dob">${filled?'12/03/1948':'---'}</span></div>
+      <div class="slip-row"><span class="slip-k">Gender</span><span class="slip-v ${!filled?'empty':''}" id="sf-gen">${filled?'Male':'---'}</span></div>
+      <div class="slip-row"><span class="slip-k">Age</span><span class="slip-v ${!filled?'empty':''}" id="sf-age">${filled?'76 years (Senior ≥70)':'---'}</span></div>
+      <div class="slip-row"><span class="slip-k">Address</span><span class="slip-v ${!filled?'empty':''}" id="sf-addr">${filled?'14, Shanti Nagar, Indore, MP':'---'}</span></div>
+      <div class="slip-sec">Consultation</div>
+      <div class="slip-row"><span class="slip-k">Doctor</span><span class="slip-v ${!docObj?'empty':''}" id="sf-doc">${docObj?docObj.name:'---'}</span></div>
+      <div class="slip-row"><span class="slip-k">Department</span><span class="slip-v ${!docObj?'empty':''}" id="sf-dept">${docObj?docObj.dept:'---'}</span></div>
+      <div class="slip-row"><span class="slip-k">Date & Time</span><span class="slip-v ${!filled?'empty':''}" id="sf-dt">${filled?new Date().toLocaleString('en-IN'):'---'}</span></div>
+      <div class="slip-sec">Symptoms</div>
+      <div id="sf-syms" style="margin-bottom:8px">${filled?symList.map(s=>`<span class="slip-tag">${s}</span>`).join(''):`<span class="slip-tag empty">Waiting for scan...</span>`}</div>
+      <div class="slip-row" style="border-bottom:none"><span class="slip-k">Payment</span><span class="slip-v ${!filled?'empty':''}" style="color:var(--primary);font-weight:700">${filled?scheme.name+' — Cashless':'---'}</span></div>
+    </div>
+    ${filled && scannedAge >= 70 ? `<button class="btn btn-warn btn-full" style="margin-top:12px;height:50px;font-size:14px;background:#E65100" onclick="show70Form()">⚠️ Patient is ${scannedAge} yrs (70+) — Fill Consent Form</button>` : ''}
+  `;
+}
+
+function scanDoc(docId, title, schemeId) {
+  uploadSt[docId] = true;
+  const el = document.getElementById('uz-' + docId);
+  if (el) {
+    el.classList.add('done');
+    el.innerHTML = `<div style="font-size:22px;margin-bottom:6px">✅</div><div style="font-size:13px;font-weight:700;color:var(--primary)">${title} Scanned</div><div style="font-size:11px;color:var(--neutral-400);margin-top:2px">Tap to re-scan</div>`;
+  }
+  if (!docId.includes('referral')) {
+    scannedAge = 76; // Demo
+    const scheme = SCHEMES.find(s => s.id === schemeId);
+    if (scheme) animateFillScheme(scheme, schemeId);
+  }
+}
+
+function animateFillScheme(scheme, schemeId) {
+  buildSchemeSlip(scheme, false);
+  const fields = [
+    ['sf-name','Ramesh Kumar'],['sf-sid',scheme.name+'/2024/'+Math.floor(Math.random()*9000+1000)],
+    ['sf-dob','12/03/1948'],['sf-gen','Male'],['sf-age','76 years (Senior ≥70)'],
+    ['sf-addr','14, Shanti Nagar, Indore, MP'],
+    ['sf-dt',new Date().toLocaleString('en-IN')],
+  ];
+  fields.forEach(([eid, val], i) => {
+    setTimeout(() => {
+      const el = document.getElementById(eid);
+      if (el) { el.textContent = val; el.className = 'slip-v filling'; setTimeout(() => el.className = 'slip-v', 500); }
+    }, i * 130);
+  });
+  const symList = selSyms.map(id => { const s = SYMS.find(x => x.id === id); return s ? s.en : ''; }).filter(Boolean);
+  setTimeout(() => {
+    const sf = document.getElementById('sf-syms');
+    if (sf) sf.innerHTML = symList.map(s => `<span class="slip-tag">${s}</span>`).join('') || '<span class="slip-tag empty">None</span>';
+    const sp = document.getElementById('scheme-slip-panel');
+    if (sp && scannedAge >= 70 && !document.getElementById('senior-btn')) {
+      const btn = document.createElement('button');
+      btn.id = 'senior-btn';
+      btn.className = 'btn btn-full';
+      btn.style.cssText = 'margin-top:12px;height:50px;font-size:14px;background:#E65100;color:white;border-radius:14px;border:none;cursor:pointer;font-family:var(--font-body);font-weight:600';
+      btn.textContent = '⚠️ Patient is ' + scannedAge + ' yrs (70+) — Fill Consent Form';
+      btn.onclick = show70Form;
+      sp.appendChild(btn);
+    }
+    const s6b = document.getElementById('s6b-scheme'); if (s6b) s6b.textContent = scheme.name;
+  }, fields.length * 130 + 200);
+}
+
+function proceedScheme() {
+  if (!selScheme) { showToast('Please select a scheme first'); return; }
+  const scheme = SCHEMES.find(s => s.id === selScheme);
+  const mandatory = scheme.docs.filter(d => !(d.opt70 && scannedAge >= 70));
+  if (!mandatory.every(d => uploadSt[d.id])) { showToast('Please scan all required documents for ' + scheme.name); return; }
+  if (scannedAge >= 70) { show70Form(); return; }
+  go('5b');
+}
+
+function show70Form() {
+  const scheme = SCHEMES.find(s => s.id === selScheme) || SCHEMES[0];
+  const docId = Object.values(selDocs)[0];
+  const docObj = DOCS.find(d => d.id === docId);
+  const symsText = selSyms.map(id => { const s = SYMS.find(x => x.id === id); return s ? s.en : ''; }).filter(Boolean).join(', ') || 'As described';
+  document.getElementById('cf-body').innerHTML = `
+    <div class="cf-title">FORM FOR DIRECT CONSULTATION BY ${scheme.name} BENEFICIARIES AGED 70 Yrs & ABOVE</div>
+    <div class="cf-sub">Letter Ref. No. OM Z 15025/35/2019/DIR/CGHS(P) DATED 29-05-2019</div>
+    <p style="margin-bottom:9px">To<br><strong>The Medical Superintendent,</strong> <span class="cf-line">Srishti Health Care, Indore</span></p>
+    <p style="margin-bottom:9px"><strong>Sub:</strong> Direct OPD Consultation — <span class="cf-line">${docObj?docObj.dept:'Specialty'}</span> for ${scheme.name} Beneficiary aged 75 years and above.</p>
+    <p style="margin-bottom:12px;font-size:11px;color:#555">Ref: OM Z 15025/35/2019/DIR/CGHS(P) DATED 29-05-2019</p>
+    <p style="margin-bottom:8px"><strong>Respected Sir / Madam,</strong></p>
+    <p style="margin-bottom:8px">I am <span class="cf-line">76</span> years old ${scheme.name} beneficiary.</p>
+    <p style="margin-bottom:8px">Name: <span class="cf-line">Ramesh Kumar</span></p>
+    <p style="margin-bottom:8px">${scheme.name} Beneficiary ID: <span class="cf-line">${scheme.name}/2024/004729</span> &nbsp; City: <span class="cf-line">Indore</span></p>
+    <p style="margin-bottom:8px">I am patient of (disease): <span class="cf-line">${symsText}</span></p>
+    <p style="margin-bottom:14px">and I want OPD consultation of (Specialist): <span class="cf-line">${docObj?docObj.dept+' — '+docObj.name:'---'}</span></p>
+    <p style="margin-bottom:6px;font-weight:700">Beneficiary's Signature:</p>
+    <div class="sig-area ${signDone?'signed':''}" id="sig-area" onclick="doSign()">
+      ${signDone
+        ? '<div style="font-size:22px">✅</div><div style="font-size:13px;font-weight:700;color:#4CAF50">Signed Successfully</div>'
+        : '<div style="font-size:22px">✍️</div><div style="font-size:13px;font-weight:600;color:var(--primary)">Touch here to sign · यहाँ हस्ताक्षर करें</div>'
+      }
+    </div>`;
+  go('70');
+}
+
+function doSign() {
+  signDone = true;
+  const w = document.getElementById('sig-area');
+  if (w) { w.classList.add('signed'); w.innerHTML = '<div style="font-size:22px">✅</div><div style="font-size:13px;font-weight:700;color:#4CAF50">Signed Successfully</div>'; }
+}
+
+// ══════════════════════════════════════════
+// INSURANCE
+// ══════════════════════════════════════════
+function renderIns(f) {
+  const list = f ? INSURERS.filter(i => i.name.toLowerCase().includes(f.toLowerCase())) : INSURERS;
+  document.getElementById('ins-grid').innerHTML = list.map(i =>
+    `<div class="ins-card ${selIns===i.id?'selected':''}" onclick="pickIns('${i.id}')">
+      <div class="ins-abbr" style="background:${i.bg};color:${i.color}">${i.abbr}</div>
+      <div class="ins-name">${i.name}</div>
+    </div>`
+  ).join('');
+}
+function filterIns(v) { renderIns(v); }
+function pickIns(id) { selIns = id; renderIns(''); }
+
+// ══════════════════════════════════════════
+// 5A: IDENTITY SCAN
+// ══════════════════════════════════════════
+function initIdSlip() {
+  const docId = Object.values(selDocs)[0];
+  const docObj = DOCS.find(d => d.id === docId);
+  document.getElementById('id-slip-panel').innerHTML = `
+    <div class="reg-slip">
+      <div class="slip-header">
+        <div class="slip-h1">SRISHTI HEALTH CARE</div>
+        <div class="slip-h2">Multi-Speciality Hospital · OPD Registration</div>
+        <div class="slip-h2">123, Medical Road, Indore, MP 452001</div>
+      </div>
+      <div class="slip-sec">Patient Details</div>
+      <div class="slip-row"><span class="slip-k">Full Name</span><span class="slip-v empty" id="id-name">Scan to fill...</span></div>
+      <div class="slip-row"><span class="slip-k">Date of Birth</span><span class="slip-v empty" id="id-dob">---</span></div>
+      <div class="slip-row"><span class="slip-k">Gender</span><span class="slip-v empty" id="id-gen">---</span></div>
+      <div class="slip-row"><span class="slip-k">ID Number</span><span class="slip-v empty" id="id-num">---</span></div>
+      <div class="slip-row"><span class="slip-k">Address</span><span class="slip-v empty" id="id-addr">---</span></div>
+      <div class="slip-sec">Consultation</div>
+      <div class="slip-row"><span class="slip-k">Doctor</span><span class="slip-v ${!docObj?'empty':''}" id="id-doc">${docObj?docObj.name:'---'}</span></div>
+      <div class="slip-row"><span class="slip-k">Department</span><span class="slip-v ${!docObj?'empty':''}" id="id-dept">${docObj?docObj.dept:'---'}</span></div>
+      <div class="slip-row"><span class="slip-k">Date & Time</span><span class="slip-v empty" id="id-dt">---</span></div>
+      <div class="slip-sec">Symptoms</div>
+      <div id="id-syms"><span class="slip-tag empty">Waiting for scan...</span></div>
+      <div class="slip-row" style="border-bottom:none"><span class="slip-k">Payment</span><span class="slip-v empty" id="id-pay">---</span></div>
+    </div>`;
+}
+
+function simIdScan() {
+  const docId = Object.values(selDocs)[0];
+  const docObj = DOCS.find(d => d.id === docId);
+  const symList = selSyms.map(id => { const s = SYMS.find(x => x.id === id); return s ? s.en : ''; }).filter(Boolean);
+  const payLabel = payMeth === 'upi' ? 'UPI / QR' : payMeth === 'cash' ? 'Cash' : '---';
+  const fields = [
+    ['id-name','Ramesh Kumar'],['id-dob','12/03/1978'],['id-gen','Male'],
+    ['id-num','XXXX XXXX 7423'],['id-addr','14, Shanti Nagar, Indore, MP 452001'],
+    ['id-doc',docObj?docObj.name:'---'],['id-dept',docObj?docObj.dept:'---'],
+    ['id-dt',new Date().toLocaleString('en-IN')],['id-pay',payLabel],
+  ];
+  fields.forEach(([eid, val], i) => {
+    setTimeout(() => {
+      const el = document.getElementById(eid);
+      if (el) { el.textContent = val; el.className = 'slip-v filling'; setTimeout(() => el.className = 'slip-v', 500); }
+    }, i * 130);
+  });
+  setTimeout(() => {
+    const sf = document.getElementById('id-syms');
+    if (sf) sf.innerHTML = symList.map(s => `<span class="slip-tag">${s}</span>`).join('') || '<span class="slip-tag empty">None</span>';
+    const panel = document.getElementById('id-slip-panel');
+    if (panel && !document.getElementById('id-confirm-btn')) {
+      const vbdg = document.createElement('div');
+      vbdg.className = 'verified-badge';
+      vbdg.style.marginTop = '10px';
+      vbdg.innerHTML = '<span>✅</span> Identity Verified — No Duplicate Found';
+      panel.appendChild(vbdg);
+      const btn = document.createElement('button');
+      btn.id = 'id-confirm-btn';
+      btn.className = 'btn btn-primary btn-full';
+      btn.style.cssText = 'margin-top:10px;height:50px;font-size:14px';
+      btn.textContent = 'Confirm & Proceed to Payment →';
+      btn.onclick = () => go('6a');
+      panel.appendChild(btn);
+    }
+  }, fields.length * 130 + 200);
+}
+
+// ══════════════════════════════════════════
+// 5B: GEO PHOTO
+// ══════════════════════════════════════════
+function captureGeo() {
+  geoDone = true;
+  document.getElementById('geo-nc').style.display = 'none';
+  document.getElementById('geo-cp').style.display = 'flex';
+  document.getElementById('geo-cam').classList.add('geo-captured');
+  const btn = document.getElementById('geo-btn');
+  btn.textContent = '✅ Captured — Proceed to Token';
+  btn.onclick = () => {
+    const s = document.getElementById('s6b-scheme');
+    if (s) s.textContent = SCHEMES.find(x => x.id === selScheme)?.name || selScheme.toUpperCase();
+    go('6b');
+  };
+}
+
+// ══════════════════════════════════════════
+// CASH
+// ══════════════════════════════════════════
+function addCash(amt) {
+  cashInserted += amt;
+  document.getElementById('cash-status').style.display = 'block';
+  const slot = document.getElementById('cash-slot');
+  slot.classList.add('active');
+  slot.innerHTML = '<span style="font-size:20px">✅</span><div><div style="font-size:14px;font-weight:700;color:var(--primary)">Cash Accepted</div><div style="font-size:11px;color:var(--neutral-400)">Tap to insert more</div></div>';
+  updateCash();
+}
+
+function updateCash() {
+  const ins = document.getElementById('cs-ins'); if (ins) ins.textContent = '₹' + cashInserted;
+  const chg = document.getElementById('cs-chg');
+  const change = Math.max(0, cashInserted - cashDue);
+  if (chg) chg.textContent = '₹' + change;
+  if (change > 0) { const cd = document.getElementById('chg-disp'); if (cd) cd.innerHTML = `<div style="font-size:24px;font-weight:800;color:var(--primary)">₹${change}</div><div style="font-size:12px;color:var(--neutral-400)">Collect your change</div>`; }
+  const btn = document.getElementById('cash-pay-btn'); if (btn) btn.style.display = cashInserted >= cashDue ? 'flex' : 'none';
+}
+
+// ══════════════════════════════════════════
+// UPI TIMER
+// ══════════════════════════════════════════
+function startTimer() {
+  if (payTimer) clearInterval(payTimer);
+  let s = 300;
+  payTimer = setInterval(() => {
+    s--;
+    const m = Math.floor(s / 60), sec = s % 60;
+    const e = document.getElementById('tvl'); if (e) e.textContent = m + ':' + String(sec).padStart(2,'0');
+    const c = document.getElementById('tc'); if (c) c.style.strokeDashoffset = (182.2 * (1 - s/300)).toString();
+    if (s <= 0) clearInterval(payTimer);
+  }, 1000);
+}
+
+// ══════════════════════════════════════════
+// TOKEN
+// ══════════════════════════════════════════
+function renderToken() {
+  const docId = Object.values(selDocs)[0];
+  const d = DOCS.find(x => x.id === docId) || DOCS[0];
+  const tnum = 'T-0' + (40 + Math.floor(Math.random() * 10));
+  const ahead = Math.floor(Math.random() * 6) + 1;
+  const e1 = document.getElementById('tok-num'); if (e1) e1.textContent = tnum;
+  const e2 = document.getElementById('tok-room'); if (e2) e2.textContent = d.room + ' · ' + d.name;
+  const e3 = document.getElementById('tok-room-lbl'); if (e3) e3.textContent = d.room;
+  const e4 = document.getElementById('tok-serving'); if (e4) e4.textContent = 'T-0' + (39);
+  const e5 = document.getElementById('tok-wait'); if (e5) e5.textContent = '~' + (ahead * 5) + ' min';
+  if (payTimer) clearInterval(payTimer);
+}
+
+// ══════════════════════════════════════════
+// RESET
+// ══════════════════════════════════════════
+function resetKiosk() {
+  selSyms = []; selDocs = {}; selectedDoctors.clear(); payMeth = '';
+  selScheme = ''; selIns = ''; adDigits = []; mobDigits = [];
+  geoDone = false; signDone = false; uploadSt = {}; cashInserted = 0;
+  scannedAge = null; severity = 'mild';
+  if (payTimer) clearInterval(payTimer);
+  document.getElementById('geo-nc').style.display = 'flex';
+  document.getElementById('geo-cp').style.display = 'none';
+  document.getElementById('geo-cam').classList.remove('geo-captured');
+  document.getElementById('geo-btn').textContent = '📷 Capture Photo · फोटो लें';
+  document.getElementById('geo-btn').onclick = captureGeo;
+  updateAdh();
+  go('welcome');
+  showToast('Ready for next patient ✓', 'success');
+}
+
+// ══════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (type ? ' toast-' + type : '');
+  t.style.display = 'flex';
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.style.display = 'none', 3200);
+}
+
+function toggleLang() {
+  document.body.classList.toggle('hindi');
+  document.querySelectorAll('.en,.hn').forEach(el => {
+    el.style.display = el.classList.contains('en')
+      ? (document.body.classList.contains('hindi') ? 'none' : '')
+      : (document.body.classList.contains('hindi') ? '' : 'none');
+  });
+  showToast(document.body.classList.contains('hindi') ? 'हिंदी सक्रिय' : 'English activated', 'success');
+}
+
+function openHelp() { document.getElementById('help-modal').classList.add('open'); }
+function closeHelp() { document.getElementById('help-modal').classList.remove('open'); }
+
+function updateClock() {
+  const n = new Date();
+  const e = document.getElementById('clk');
+  if (e) e.textContent = String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0');
+}
+
+function setGreeting() {
+  const h = new Date().getHours();
+  const e = document.getElementById('greeting');
+  if (e) e.textContent = h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening';
+}
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+updateClock();
+setInterval(updateClock, 30000);
+setGreeting();
+updateSteps();
+renderSymGrid();
+renderIns('');
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHelp(); });
+</script>
+</body>
+</html>
